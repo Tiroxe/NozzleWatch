@@ -8,7 +8,7 @@ Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · In
 
 ![Tableau de bord](docs/tableau.png)
 
-> 🇬🇧 *The app is available in English and French. English summary at the bottom.*
+> 🇬🇧🇩🇪🇪🇸 *The app is available in English, French, German and Spanish. English summary at the bottom.*
 
 ## Fonctions
 
@@ -22,7 +22,7 @@ Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · In
 - **Mode serveur** pour un NAS ou un Raspberry Pi (Linux, 24 h/24), le PC ne gardant que les notifications.
 - **6 thèmes de couleurs**, chacun en clair et en sombre.
 - **Mode démo** (15 imprimantes simulées) pour essayer sans imprimante.
-- **Français et anglais** : langue de Windows par défaut, modifiable dans les réglages.
+- **Français, anglais, allemand et espagnol** : langue de Windows par défaut, modifiable dans les réglages.
 
 | Historique et coûts | Vue détaillée | Téléphone |
 |---|---|---|
@@ -83,6 +83,10 @@ Pour régénérer les ressources Windows après avoir modifié `icon.ico`, `app.
 
 Pousser un tag `v*` déclenche la compilation et la publication automatiques d'une release (`.github/workflows/release.yml`).
 
+## Traductions
+
+L'interface est écrite en français. Les autres langues sont dans `i18n.js` (interface) et `i18n_tr.go` (notifications, menu de l'icône). L'allemand et l'espagnol n'ont pas encore été relus par des locuteurs natifs : les corrections sont les bienvenues. Pour ajouter une langue, il suffit d'ajouter son dictionnaire dans ces deux fichiers et une entrée dans le menu Langue.
+
 ## Support
 
 Projet personnel, partagé **gratuitement et sans support**. Les signalements de bugs (Issues) sont les bienvenus, mais il n'y a aucune garantie de réponse ni de correction. Tu peux corriger le problème toi-même et proposer ta modification (Pull Request).
@@ -111,7 +115,7 @@ Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu La
 - Windows tray notifications, optional phone push via ntfy, and an OBS overlay;
 - PIN-protected phone access and a Linux server mode for a NAS or Raspberry Pi.
 
-The UI is available in English and French; it follows the Windows language by default and can be changed in Settings. To get started:
+The UI is available in English, French, German and Spanish; it follows the Windows language by default and can be changed in Settings. German and Spanish were not reviewed by native speakers yet: corrections are very welcome (edit `i18n.js` and `i18n_tr.go`). To get started:
 
 1. Enable LAN mode on the printer, plus developer mode on recent firmware.
 2. Run the binary and open `http://127.0.0.1:8765`.

@@ -26,7 +26,7 @@ func demoPrinters() []*Printer {
 	models := []string{"X1 Carbon", "P1S", "P2S", "A1", "A1 mini", "H2D", "X1E", "P1P"}
 	files := []string{"Support casque", "Boîte modulaire", "Vase spirale", "Engrenage 40 dents", "Porte-clés logo", "Charnière renforcée",
 		"Pot à crayons", "Figurine dragon", "Clip de câble x20", "Coque manette", "Lampe tressée", "Organiseur tiroir", "Plaque gravée", "Benchy", "Support casque audio"}
-	if lang() == "en" {
+	if lang() != "fr" {
 		files = []string{"Headphone stand", "Modular box", "Spiral vase", "40-tooth gear", "Logo keychain", "Reinforced hinge",
 			"Pencil cup", "Dragon figurine", "Cable clip x20", "Controller shell", "Braided lamp", "Drawer organizer", "Engraved plate", "Benchy", "Headset stand"}
 	}

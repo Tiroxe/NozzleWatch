@@ -172,7 +172,7 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
 
 <div class="ov" id="ovS"><div class="modal">
   <h3>Réglages</h3><p class="h" id="ver"></p>
-  <label style="margin-top:0">Langue · Language</label><select id="sLang"><option value="">Automatique</option><option value="fr">Français</option><option value="en">English</option></select>
+  <label style="margin-top:0">Langue · Language · Sprache · Idioma</label><select id="sLang"><option value="">Automatique</option><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select>
   <label>Couleurs</label><div class="pals" id="sPal"></div>
   <div class="tg"><div>Thème sombre<small>Sinon thème clair. Chaque couleur existe dans les deux.</small></div><div class="sw2" id="sDark"></div></div>
   <div class="tg"><div>Démarrer avec Windows<small>L'appli se lance en arrière-plan, près de l'horloge.</small></div><div class="sw2" id="sStart"></div></div>
@@ -277,7 +277,7 @@ function closeO(){ document.querySelectorAll(".ov").forEach(o => o.classList.rem
 function openEdit(id){
   editing = id || null; const p = S.printers.find(x => x.id === id);
   $("eT").textContent = p ? "Modifier l'imprimante" : "Ajouter une imprimante"; $("eDel").hidden = !p; $("eErr").textContent = "";
-  const dn = (pmLang()==="en"?"Printer ":"Imprimante ")+(S.printers.length+1); $("eName").value = p?.name || dn; $("eName").placeholder = dn; $("eModel").value = p?.model || "P2S"; $("eIP").value = p?.ip || "";
+  const dn = ({fr:"Imprimante ",en:"Printer ",de:"Drucker ",es:"Impresora "}[pmLang()]||"Imprimante ")+(S.printers.length+1); $("eName").value = p?.name || dn; $("eName").placeholder = dn; $("eModel").value = p?.model || "P2S"; $("eIP").value = p?.ip || "";
   $("eSer").value = p?.serial || ""; $("eCode").value = ""; $("eCode").placeholder = p?.hasCode ? "Déjà enregistré (laisse vide)" : "8 caractères";
   $("eEn").classList.toggle("on", p ? p.enabled : true); $("eCam").classList.toggle("on", p ? !!p.camera : /^(X1|P2|H2)/i.test($("eModel").value)); $("ovE").classList.add("on"); $("eName").focus();
 }
@@ -318,7 +318,7 @@ function fillS(){ if(!S) return; const st = S.settings; fillRem(st); fillPal(st)
   $("sObs").innerHTML = S.live.map(s => `<option value="${s.id}" ${st.obs===s.id?"selected":""}>${esc(s.printer)}</option>`).join("") || "<option>—</option>";
   const id = st.obs || S.live[0]?.id || ""; $("sOvl").textContent = `http://127.0.0.1:8765/overlay?id=${id}&theme=${st.theme||"dark"}`;
   $("sDir").value = st.overlays || ""; $("sNtfy").value = st.ntfy || ""; $("sW").value = st.watts || ""; $("sKwh").value = st.kwh_price || ""; $("sKg").value = st.kg_price || ""; $("sDirA").textContent = st.overlaysDir ? "Écrit dans : " + st.overlaysDir + "\\live.js" : "Aucun dossier overlays trouvé : fichier non écrit.";
-  $("sLog").textContent = (S.log||[]).join("\n"); $("sLog").scrollTop = 1e9; $("ver").innerHTML = `${esc(st.app)} · version ${esc(st.version)} · <a href="https://www.instagram.com/le.petit.print/" target="_blank" rel="noopener" style="color:inherit">${t("par")} Le Petit Print (@le.petit.print)</a>`;
+  $("sLog").textContent = (S.log||[]).join("\n"); $("sLog").scrollTop = 1e9; $("ver").innerHTML = `${esc(st.app)} · <span>version ${esc(st.version)}</span> · <a href="https://www.instagram.com/le.petit.print/" target="_blank" rel="noopener" style="color:inherit">${t("par")} Le Petit Print (@le.petit.print)</a>`;
 }
 $("set").onclick = () => { fillS(); $("ovS").classList.add("on"); };
 $("add").onclick = () => openEdit();

@@ -399,7 +399,7 @@ func niceName(v any) string {
 }
 
 func euro(v float64) string {
-	if lang() == "en" {
+	if lang() == "en" { // virgule décimale en français, allemand et espagnol
 		return fmt.Sprintf("%.2f €", v)
 	}
 	return strings.Replace(fmt.Sprintf("%.2f €", v), ".", ",", 1)

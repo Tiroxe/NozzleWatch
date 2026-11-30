@@ -1,7 +1,7 @@
 package main
 
-// Langue de l'appli : "fr" ou "en". Vide = automatique (langue de Windows, ou variable LANG sous Linux).
-// App language: "fr" or "en". Empty = automatic (Windows UI language, or LANG on Linux).
+// Langue de l'appli : "fr", "en", "de" ou "es". Vide = automatique (langue de Windows, ou LANG sous Linux).
+// App language: "fr", "en", "de" or "es". Empty = automatic (Windows UI language, or LANG on Linux).
 
 import (
 	"os"
@@ -18,17 +18,20 @@ var (
 func sysLang() string {
 	sysLangOnce.Do(func() {
 		sysLangVal = "en"
-		if l := osLang(); l == "fr" {
-			sysLangVal = "fr"
-		} else if l == "" {
+		l := osLang()
+		if l == "" {
 			for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
 				if v := os.Getenv(k); v != "" {
-					if strings.HasPrefix(strings.ToLower(v), "fr") {
-						sysLangVal = "fr"
+					l = strings.ToLower(v)
+					if len(l) > 2 {
+						l = l[:2]
 					}
 					break
 				}
 			}
+		}
+		if langOK(l) {
+			sysLangVal = l
 		}
 	})
 	return sysLangVal
@@ -45,17 +48,27 @@ func lang() string {
 	return sysLang()
 }
 
+func langOK(l string) bool { return l == "fr" || l == "en" || l == "de" || l == "es" }
+
 func langOf(l string) string {
-	if l == "fr" || l == "en" {
+	if langOK(l) {
 		return l
 	}
 	return sysLang()
 }
 
-// T : texte en français ou en anglais selon la langue de l'appli.
+// T : texte dans la langue de l'appli. On écrit le français et l'anglais ; l'allemand et
+// l'espagnol sont pris dans trOther (indexé par l'anglais), sinon l'anglais.
 func T(fr, en string) string {
-	if lang() == "en" {
+	switch l := lang(); l {
+	case "fr":
+		return fr
+	case "en":
+		return en
+	default:
+		if v, ok := trOther[l][en]; ok {
+			return v
+		}
 		return en
 	}
-	return fr
 }

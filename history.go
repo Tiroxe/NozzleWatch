@@ -452,7 +452,7 @@ func demoHistory() []Job {
 	demoHistOnce.Do(func() {
 		r := rand.New(rand.NewSource(7))
 		names := []string{"Support casque", "Boîte modulaire", "Vase spirale", "Porte-clés logo", "Figurine dragon", "Clip de câble x20", "Organiseur tiroir", "Lampe tressée", "Benchy", "Coque manette"}
-		if lang() == "en" {
+		if lang() != "fr" {
 			names = []string{"Headphone stand", "Modular box", "Spiral vase", "Logo keychain", "Dragon figurine", "Cable clip x20", "Drawer organizer", "Braided lamp", "Benchy", "Controller shell"}
 		}
 		fils := []Fil{{"PLA", "#FF9016"}, {"PETG", "#0A2989"}, {"PLA", "#00AE42"}, {"ASA", "#1A1A1A"}, {"PLA", "#F2F2EC"}, {"TPU", "#C12E1F"}}

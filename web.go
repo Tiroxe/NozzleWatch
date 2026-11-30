@@ -61,7 +61,7 @@ func page(b []byte) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		l := lang()
-		if q := r.URL.Query().Get("lang"); q == "fr" || q == "en" {
+		if q := r.URL.Query().Get("lang"); langOK(q) {
 			l = q
 		}
 		w.Write(bytes.Replace(b, []byte(`lang="fr"`), []byte(`lang="`+l+`"`), 1))
@@ -228,7 +228,7 @@ func serveWeb(ln net.Listener) {
 		if v, ok := in["lang"]; ok {
 			old := lang()
 			json.Unmarshal(v, &cfg.Lang)
-			if cfg.Lang != "fr" && cfg.Lang != "en" {
+			if !langOK(cfg.Lang) {
 				cfg.Lang = ""
 			}
 			setLang(cfg.Lang)
@@ -384,6 +384,8 @@ func serveWeb(ln net.Listener) {
 		df := "02/01/2006 15:04"
 		if en {
 			df = "2006-01-02 15:04"
+		} else if lang() == "de" {
+			df = "02.01.2006 15:04"
 		}
 		dec := func(v float64, p int) string {
 			x := strconv.FormatFloat(v, 'f', p, 64)
@@ -393,11 +395,7 @@ func serveWeb(ln net.Listener) {
 			return strings.Replace(x, ".", ",", 1)
 		}
 		w.Write([]byte("\ufeff"))
-		if en {
-			cw.Write([]string{"End", "Start", "Printer", "File", "Duration (min)", "Result", "Progress %", "Layers", "Filaments", "Electricity (kWh)", "Electricity cost (€)", "Filament (g)", "Filament cost (€)", "Total cost (€)"})
-		} else {
-			cw.Write([]string{"Fin", "Début", "Imprimante", "Fichier", "Durée (min)", "Résultat", "Progression %", "Couches", "Filaments", "Électricité (kWh)", "Coût électricité (€)", "Filament (g)", "Coût filament (€)", "Coût de revient (€)"})
-		}
+		cw.Write([]string{T("Fin", "End"), T("Début", "Start"), T("Imprimante", "Printer"), T("Fichier", "File"), T("Durée (min)", "Duration (min)"), T("Résultat", "Result"), T("Progression %", "Progress %"), T("Couches", "Layers"), T("Filaments", "Filaments"), T("Électricité (kWh)", "Electricity (kWh)"), T("Coût électricité (€)", "Electricity cost (€)"), T("Filament (g)", "Filament (g)"), T("Coût filament (€)", "Filament cost (€)"), T("Coût de revient (€)", "Total cost (€)")})
 		res := map[string]string{"ok": T("Réussie", "Success"), "failed": T("Échouée", "Failed"), "cancelled": T("Annulée", "Cancelled")}
 		for _, j := range withElec(historyList()) {
 			var fs []string
