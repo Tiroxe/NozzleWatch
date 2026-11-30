@@ -183,7 +183,7 @@ func trackJob(p *Printer, s map[string]any) *Job {
 		}
 		j.AmsStart, j.AmsLast, j.AmsWeight = nil, nil, nil
 		if st == "FAILED" {
-			logf("[%s] arrêt : code %v, alertes %v", p.Cfg.Name, s["print_error"], s["hms"])
+			logf(T("[%s] arrêt : code %v, alertes %v", "[%s] stopped: code %v, alerts %v"), p.Cfg.Name, s["print_error"], s["hms"])
 		}
 		switch st {
 		case "FINISH":
@@ -203,7 +203,7 @@ func trackJob(p *Printer, s map[string]any) *Job {
 		hist = append(hist, j)
 		saveHistoryLocked()
 		histMu.Unlock()
-		logf("[%s] historique : %s (%s, %s)", j.Printer, j.Name, j.Result, fmtDur(j.Duration))
+		logf(T("[%s] historique : %s (%s, %s)", "[%s] history: %s (%s, %s)"), j.Printer, j.Name, j.Result, fmtDur(j.Duration))
 		return &j
 	}
 	return nil
@@ -221,7 +221,7 @@ func importWatcher() {
 		}
 		var in []Job
 		if json.Unmarshal(b, &in) != nil || len(in) == 0 {
-			logf("Import d'historique : fichier illisible")
+			logf("%s", T("Import d'historique : fichier illisible", "History import: unreadable file"))
 			os.Rename(path, path+".erreur")
 			continue
 		}
@@ -248,7 +248,7 @@ func importWatcher() {
 		saveHistoryLocked()
 		histMu.Unlock()
 		os.Rename(path, strings.TrimSuffix(path, ".json")+".fait.json")
-		logf("Import d'historique : %d impressions", len(in))
+		logf(T("Import d'historique : %d impressions", "History import: %d prints"), len(in))
 	}
 }
 
@@ -273,7 +273,7 @@ func saveRunning(pid string, j *Job) {
 
 func setJobResult(id, res string) error {
 	if res != "ok" && res != "failed" && res != "cancelled" {
-		return errors.New("résultat inconnu")
+		return errors.New(T("résultat inconnu", "unknown result"))
 	}
 	histMu.Lock()
 	defer histMu.Unlock()
@@ -287,7 +287,7 @@ func setJobResult(id, res string) error {
 			return nil
 		}
 	}
-	return errors.New("impression introuvable")
+	return errors.New(T("impression introuvable", "print not found"))
 }
 
 func fmtDur(s int64) string { return fmt.Sprintf("%dh%02d", s/3600, s%3600/60) }
@@ -374,7 +374,7 @@ func withElec(list []Job) []JobOut {
 
 func setJobGrams(id string, g float64, src string) error {
 	if g < 0 || g > 20000 {
-		return errors.New("poids invalide")
+		return errors.New(T("poids invalide", "invalid weight"))
 	}
 	histMu.Lock()
 	defer histMu.Unlock()
@@ -388,7 +388,7 @@ func setJobGrams(id string, g float64, src string) error {
 			return nil
 		}
 	}
-	return errors.New("impression introuvable")
+	return errors.New(T("impression introuvable", "print not found"))
 }
 
 func historyStats(list []Job) map[string]any {
@@ -452,6 +452,9 @@ func demoHistory() []Job {
 	demoHistOnce.Do(func() {
 		r := rand.New(rand.NewSource(7))
 		names := []string{"Support casque", "Boîte modulaire", "Vase spirale", "Porte-clés logo", "Figurine dragon", "Clip de câble x20", "Organiseur tiroir", "Lampe tressée", "Benchy", "Coque manette"}
+		if lang() == "en" {
+			names = []string{"Headphone stand", "Modular box", "Spiral vase", "Logo keychain", "Dragon figurine", "Cable clip x20", "Drawer organizer", "Braided lamp", "Benchy", "Controller shell"}
+		}
 		fils := []Fil{{"PLA", "#FF9016"}, {"PETG", "#0A2989"}, {"PLA", "#00AE42"}, {"ASA", "#1A1A1A"}, {"PLA", "#F2F2EC"}, {"TPU", "#C12E1F"}}
 		t := time.Now().Add(-2 * time.Hour).Unix()
 		for i := 0; i < 48; i++ {
@@ -467,7 +470,7 @@ func demoHistory() []Job {
 			if r.Intn(4) == 0 {
 				fs = append(fs, fils[r.Intn(len(fils))])
 			}
-			j := Job{ID: fmt.Sprint(i), PrinterID: fmt.Sprintf("demo%02d", n), Printer: fmt.Sprintf("Imprimante %02d", n), Name: names[r.Intn(len(names))],
+			j := Job{ID: fmt.Sprint(i), PrinterID: fmt.Sprintf("demo%02d", n), Printer: fmt.Sprintf(T("Imprimante %02d", "Printer %02d"), n), Name: names[r.Intn(len(names))],
 				End: t, Start: t - d, Duration: d, Result: res, Layers: 80 + r.Intn(500), Percent: 100, Filaments: fs}
 			if res != "ok" {
 				j.Percent = 5 + r.Intn(80)

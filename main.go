@@ -19,7 +19,7 @@ import (
 // brand : nom de marque optionnel, choisi à la compilation (-ldflags "-X main.brand=...").
 var brand = ""
 
-var appName = "Print Monitor" // nom provisoire, à changer avant la vente
+var appName = "Print Monitor"
 
 const (
 	version = "1.0"
@@ -170,14 +170,14 @@ func updateTray() {
 	}
 	tip := appName
 	if len(all) == 0 {
-		tip += " · aucune imprimante"
+		tip += T(" · aucune imprimante", " · no printer")
 	} else {
-		tip += fmt.Sprintf(" · %d en cours", run)
+		tip += fmt.Sprintf(T(" · %d en cours", " · %d printing"), run)
 		if pause > 0 {
-			tip += fmt.Sprintf(" · %d en pause", pause)
+			tip += fmt.Sprintf(T(" · %d en pause", " · %d paused"), pause)
 		}
 		if off > 0 {
-			tip += fmt.Sprintf(" · %d hors ligne", off)
+			tip += fmt.Sprintf(T(" · %d hors ligne", " · %d offline"), off)
 		}
 	}
 	TraySet(icon, tip)
@@ -312,7 +312,7 @@ func main() {
 		runClient(ln, nas)
 		return
 	}
-	logf("%s %s démarré", appName, version)
+	logf(T("%s %s démarré", "%s %s started"), appName, version)
 	go serveWeb(ln)
 	go updateWatcher(ln)
 	go importWatcher()
@@ -334,42 +334,42 @@ func main() {
 	TrayRun(func() []MenuItem {
 		all := allSummaries()
 		run, pause, off := counts(all)
-		items := []MenuItem{{Label: fmt.Sprintf("%d en cours · %d en pause · %d hors ligne", run, pause, off), Disabled: true}, {Sep: true}}
+		items := []MenuItem{{Label: fmt.Sprintf(T("%d en cours · %d en pause · %d hors ligne", "%d printing · %d paused · %d offline"), run, pause, off), Disabled: true}, {Sep: true}}
 		sort.SliceStable(all, func(i, j int) bool { return fmt.Sprint(all[i]["printer"]) < fmt.Sprint(all[j]["printer"]) })
 		for i, s := range all {
 			if i == 15 {
-				items = append(items, MenuItem{Label: fmt.Sprintf("… et %d autres", len(all)-15), Disabled: true})
+				items = append(items, MenuItem{Label: fmt.Sprintf(T("… et %d autres", "… and %d more"), len(all)-15), Disabled: true})
 				break
 			}
 			st, _ := s["state"].(string)
 			line := fmt.Sprint(s["printer"]) + " — "
 			switch {
 			case !s["ok"].(bool):
-				line += "hors ligne"
+				line += T("hors ligne", "offline")
 			case st == "RUNNING" || st == "PREPARE" || st == "PAUSE":
 				p, _ := num(s["percent"])
 				line += fmt.Sprintf("%d %%", int(p))
 				if r := hm(s["remaining_sec"]); r != "" {
-					line += " · reste " + r
+					line += T(" · reste ", " · ") + r + T("", " left")
 				}
 				if st == "PAUSE" {
-					line += " · pause"
+					line += T(" · pause", " · paused")
 				}
 			case st == "FINISH":
-				line += "terminée"
+				line += T("terminée", "finished")
 			default:
-				line += "au repos"
+				line += T("au repos", "idle")
 			}
 			items = append(items, MenuItem{Label: line, Disabled: true})
 		}
 		return append(items,
 			MenuItem{Sep: true},
-			MenuItem{Label: "Ouvrir le tableau de bord", Action: openDashboard},
-			MenuItem{Label: "Tout reconnecter", Action: rebuild},
-			MenuItem{Label: "Créer le raccourci sur le bureau", Action: func() { go makeShortcut() }},
-			MenuItem{Label: "Démarrer avec Windows", Checked: startupEnabled(), Action: func() { setStartup(!startupEnabled()) }},
+			MenuItem{Label: T("Ouvrir le tableau de bord", "Open dashboard"), Action: openDashboard},
+			MenuItem{Label: T("Tout reconnecter", "Reconnect all"), Action: rebuild},
+			MenuItem{Label: T("Créer le raccourci sur le bureau", "Create desktop shortcut"), Action: func() { go makeShortcut() }},
+			MenuItem{Label: T("Démarrer avec Windows", "Start with Windows"), Checked: startupEnabled(), Action: func() { setStartup(!startupEnabled()) }},
 			MenuItem{Sep: true},
-			MenuItem{Label: "Quitter", Action: func() { logf("Arrêt"); camStop(); TrayQuit() }},
+			MenuItem{Label: T("Quitter", "Quit"), Action: func() { logf("%s", T("Arrêt", "Stopped")); camStop(); TrayQuit() }},
 		)
 	}, nil)
 	camStop()
@@ -393,12 +393,17 @@ func niceName(v any) string {
 	n = strings.TrimSpace(strings.NewReplacer("_", " ", "+", " + ").Replace(n))
 	n = strings.Join(strings.Fields(n), " ")
 	if n == "" {
-		return "Impression"
+		return T("Impression", "Print")
 	}
 	return n
 }
 
-func euro(v float64) string { return strings.Replace(fmt.Sprintf("%.2f €", v), ".", ",", 1) }
+func euro(v float64) string {
+	if lang() == "en" {
+		return fmt.Sprintf("%.2f €", v)
+	}
+	return strings.Replace(fmt.Sprintf("%.2f €", v), ".", ",", 1)
+}
 
 func notifyState(p *Printer, s map[string]any, st, prev string, done *Job) {
 	name := niceName(s["name"])
@@ -427,37 +432,37 @@ func notifyState(p *Printer, s map[string]any, st, prev string, done *Job) {
 				parts = append(parts, euro(c))
 			}
 		}
-		send("✓ Terminée : "+name, strings.Join(parts, " · ")+"\nÀ récupérer sur le plateau.", "ok", "white_check_mark")
+		send(T("✓ Terminée : ", "✓ Finished: ")+name, strings.Join(parts, " · ")+T("\nÀ récupérer sur le plateau.", "\nReady to collect from the plate."), "ok", "white_check_mark")
 	case st == "FAILED":
 		if done != nil && done.Result == "cancelled" {
-			send("Impression annulée : "+name, fmt.Sprintf("%s · arrêtée à %.0f %%", pr, pct), "app", "stop_button")
+			send(T("Impression annulée : ", "Print cancelled: ")+name, fmt.Sprintf(T("%s · arrêtée à %.0f %%", "%s · stopped at %.0f %%"), pr, pct), "app", "stop_button")
 			return
 		}
-		txt := fmt.Sprintf("%s · arrêtée à %.0f %%", pr, pct)
+		txt := fmt.Sprintf(T("%s · arrêtée à %.0f %%", "%s · stopped at %.0f %%"), pr, pct)
 		if layers > 0 {
-			txt += fmt.Sprintf(" (couche %.0f/%.0f)", layer, layers)
+			txt += fmt.Sprintf(T(" (couche %.0f/%.0f)", " (layer %.0f/%.0f)"), layer, layers)
 		}
 		if done != nil {
-			txt += " après " + hmN(done.Duration)
+			txt += T(" après ", " after ") + hmN(done.Duration)
 		}
 		if h, _ := s["hms"].([]string); len(h) > 0 {
-			txt += "\nCode : " + h[0]
+			txt += T("\nCode : ", "\nCode: ") + h[0]
 		}
-		send("✗ Échec : "+name, txt, "err", "x")
+		send(T("✗ Échec : ", "✗ Failed: ")+name, txt, "err", "x")
 	case st == "PAUSE" && prev == "RUNNING":
-		txt := fmt.Sprintf("%s · en pause à %.0f %%", pr, pct)
+		txt := fmt.Sprintf(T("%s · en pause à %.0f %%", "%s · paused at %.0f %%"), pr, pct)
 		if h, _ := s["hms"].([]string); len(h) > 0 {
-			txt += "\nAlerte : " + h[0] + " (bobine vide ou bourrage ?)"
+			txt += T("\nAlerte : ", "\nAlert: ") + h[0] + T(" (bobine vide ou bourrage ?)", " (filament runout or jam?)")
 		} else {
-			txt += "\nVa voir l'imprimante pour reprendre."
+			txt += T("\nVa voir l'imprimante pour reprendre.", "\nCheck the printer to resume.")
 		}
-		send("⏸ En pause : "+name, txt, "err", "pause_button")
+		send(T("⏸ En pause : ", "⏸ Paused: ")+name, txt, "err", "pause_button")
 	case st == "RUNNING" && (prev == "IDLE" || prev == "FINISH" || prev == "PREPARE" || prev == "FAILED"):
 		txt := pr
 		if rem, ok := s["remaining_sec"].(int); ok && rem > 0 {
-			txt += " · " + hmN(int64(rem)) + ", fin vers " + time.Now().Add(time.Duration(rem)*time.Second).Format("15:04")
+			txt += " · " + hmN(int64(rem)) + T(", fin vers ", ", done at ") + time.Now().Add(time.Duration(rem)*time.Second).Format("15:04")
 		}
-		emit("▶ Lancée : "+name, txt, "app", target)
+		emit(T("▶ Lancée : ", "▶ Started: ")+name, txt, "app", target)
 	}
 }
 
@@ -484,5 +489,5 @@ func notifySoon(p *Printer, s map[string]any, st string) {
 	if already {
 		return
 	}
-	emit("⏳ Plus que "+hmN(int64(rem))+" : "+niceName(s["name"]), p.Cfg.Name+" · fin vers "+time.Now().Add(time.Duration(rem)*time.Second).Format("15:04"), "app", "#imp-"+p.Cfg.ID)
+	emit(T("⏳ Plus que ", "⏳ ")+hmN(int64(rem))+T(" : ", " left: ")+niceName(s["name"]), p.Cfg.Name+T(" · fin vers ", " · done at ")+time.Now().Add(time.Duration(rem)*time.Second).Format("15:04"), "app", "#imp-"+p.Cfg.ID)
 }

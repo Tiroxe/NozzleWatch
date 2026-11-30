@@ -216,7 +216,7 @@ func (p *Printer) Start(onChange func(*Printer)) {
 			if time.Since(began) > time.Minute { // la session tournait bien : on se reconnecte vite
 				wait = 2 * time.Second
 			}
-			logf("[%s] injoignable : %v (nouvel essai dans %d s)", p.Cfg.Name, err, int(wait.Seconds()))
+			logf(T("[%s] injoignable : %v (nouvel essai dans %d s)", "[%s] unreachable: %v (retry in %d s)"), p.Cfg.Name, err, int(wait.Seconds()))
 			select {
 			case <-ctx.Done():
 				return
@@ -316,7 +316,7 @@ func (p *Printer) session(ctx context.Context, onChange func(*Printer)) error {
 		if len(body) > 1 {
 			rc = int(body[1])
 		}
-		return fmt.Errorf("connexion refusée (code %d) : vérifie le code d'accès", rc)
+		return fmt.Errorf(T("connexion refusée (code %d) : vérifie le code d'accès", "connection refused (code %d): check the access code"), rc)
 	}
 	conn.SetDeadline(time.Time{}) // fin de la connexion : on lève le délai global (sinon les pings ne partent plus après 15 s)
 	conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
@@ -326,14 +326,14 @@ func (p *Printer) session(ctx context.Context, onChange func(*Printer)) error {
 	p.mu.Lock()
 	p.connected, p.lastErr = true, ""
 	p.mu.Unlock()
-	logf("[%s] connectée (%s)", c.Name, c.IP)
+	logf(T("[%s] connectée (%s)", "[%s] connected (%s)"), c.Name, c.IP)
 	onChange(p)
 	lastPing, lastRx, began, dumped := time.Now(), time.Now(), time.Now(), false
 	for {
 		if time.Since(lastPing) > 15*time.Second {
 			conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if _, err := conn.Write([]byte{0xC0, 0}); err != nil {
-				return fmt.Errorf("envoi impossible : %w", err)
+				return fmt.Errorf(T("envoi impossible : %w", "send failed: %w"), err)
 			}
 			lastPing = time.Now()
 		}
@@ -348,7 +348,7 @@ func (p *Printer) session(ctx context.Context, onChange func(*Printer)) error {
 				if time.Since(lastRx) < 40*time.Second {
 					continue // rien reçu depuis 16 s : on envoie un ping au tour suivant
 				}
-				return errors.New("plus de nouvelles de l'imprimante")
+				return errors.New(T("plus de nouvelles de l'imprimante", "no news from the printer"))
 			}
 			return err
 		}
@@ -491,7 +491,7 @@ func details(s, out map[string]any) {
 	out["wifi"] = s["wifi_signal"]
 	out["nozzle_diameter"] = s["nozzle_diameter"]
 	if t, _ := s["nozzle_type"].(string); t != "" {
-		out["nozzle_type"] = map[string]string{"stainless_steel": "Acier inox", "hardened_steel": "Acier trempé", "brass": "Laiton"}[t]
+		out["nozzle_type"] = map[string]string{"stainless_steel": T("Acier inox", "Stainless steel"), "hardened_steel": T("Acier trempé", "Hardened steel"), "brass": T("Laiton", "Brass")}[t]
 		if out["nozzle_type"] == "" {
 			out["nozzle_type"] = t
 		}

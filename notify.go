@@ -42,13 +42,13 @@ func sendNtfy(target, title, text string, tags ...string) error {
 	c := http.Client{Timeout: 10 * time.Second}
 	r, err := c.Post(server, "application/json", bytes.NewReader(b))
 	if err != nil {
-		logf("Notification téléphone impossible : %v", err)
+		logf(T("Notification téléphone impossible : %v", "Phone notification failed: %v"), err)
 		return err
 	}
 	r.Body.Close()
 	if r.StatusCode >= 300 {
-		logf("Notification téléphone refusée : %s", r.Status)
-		return errors.New("refusée par le serveur : " + r.Status)
+		logf(T("Notification téléphone refusée : %s", "Phone notification rejected: %s"), r.Status)
+		return errors.New(T("refusée par le serveur : ", "rejected by the server: ") + r.Status)
 	}
 	return nil
 }

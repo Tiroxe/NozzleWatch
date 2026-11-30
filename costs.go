@@ -5,7 +5,6 @@ package main
 import (
 	"embed"
 	"encoding/json"
-	"errors"
 	"net/http"
 )
 
@@ -35,8 +34,6 @@ func elecParams() (kw, price float64, ok bool) {
 func atelierEnabled() bool { return false }
 
 func jsonNum(v int64) string { b, _ := json.Marshal(v); return string(b) }
-
-var errNotFound = errors.New("impression introuvable")
 
 func registerAtelier(m *http.ServeMux) { registerWebApp(m) }
 

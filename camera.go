@@ -88,7 +88,7 @@ func camRestart() {
 	camStop()
 	path := filepath.Join(exeDir, "go2rtc.yaml")
 	if err := os.WriteFile(path, []byte(y.String()), 0644); err != nil {
-		logf("Caméra : impossible d'écrire go2rtc.yaml : %v", err)
+		logf(T("Caméra : impossible d'écrire go2rtc.yaml : %v", "Camera: cannot write go2rtc.yaml: %v"), err)
 		return
 	}
 	camMu.Lock()
@@ -111,10 +111,10 @@ func camRestart() {
 			}
 			camMu.Unlock()
 			if err != nil {
-				logf("Caméra : go2rtc ne démarre pas : %v", err)
+				logf(T("Caméra : go2rtc ne démarre pas : %v", "Camera: go2rtc does not start: %v"), err)
 				return
 			}
-			logf("Caméra : relais lancé pour %d imprimante(s)", len(list))
+			logf(T("Caméra : relais lancé pour %d imprimante(s)", "Camera: relay started for %d printer(s)"), len(list))
 			cmd.Wait()
 			camMu.Lock()
 			stopped := gen != camGen
@@ -125,7 +125,7 @@ func camRestart() {
 			if stopped {
 				return
 			}
-			logf("Caméra : relais arrêté, relance dans 10 s")
+			logf("%s", T("Caméra : relais arrêté, relance dans 10 s", "Camera: relay stopped, restarting in 10 s"))
 			time.Sleep(10 * time.Second)
 		}
 	}()

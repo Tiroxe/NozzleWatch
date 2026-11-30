@@ -30,7 +30,7 @@ func nasUpdateHandler(w http.ResponseWriter, r *http.Request) {
 	noSecret := cfg.Secret == ""
 	cfgMu.Unlock()
 	if !serverMode || r.Method != http.MethodPost || noSecret {
-		http.Error(w, "refusé", 403)
+		http.Error(w, T("refusé", "forbidden"), 403)
 		return
 	}
 	b, err := io.ReadAll(io.LimitReader(r.Body, 60<<20))
@@ -39,7 +39,7 @@ func nasUpdateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !hmac.Equal([]byte(r.Header.Get("X-PM-Sign")), []byte(signBody(b))) {
-		logf("Mise à jour refusée : signature incorrecte (%s)", r.RemoteAddr)
+		logf(T("Mise à jour refusée : signature incorrecte (%s)", "Update rejected: bad signature (%s)"), r.RemoteAddr)
 		http.Error(w, "signature incorrecte", 403)
 		return
 	}
@@ -49,7 +49,7 @@ func nasUpdateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	os.Rename(tmp, filepath.Join(exeDir, "update"))
-	logf("Mise à jour reçue du PC (%d Mo)", len(b)>>20)
+	logf(T("Mise à jour reçue du PC (%d Mo)", "Update received from the PC (%d MB)"), len(b)>>20)
 	writeJSON(w, map[string]any{"ok": true})
 }
 
@@ -77,16 +77,16 @@ func nasUpdateForwarder(nas string) {
 		c := http.Client{Timeout: 2 * time.Minute}
 		r, err := c.Do(req)
 		if err != nil {
-			logf("Envoi de la mise à jour au NAS impossible : %v", err)
+			logf(T("Envoi de la mise à jour au serveur impossible : %v", "Sending the update to the server failed: %v"), err)
 			time.Sleep(time.Minute)
 			continue
 		}
 		r.Body.Close()
 		if r.StatusCode == 200 {
 			os.Rename(path, path+".envoye")
-			logf("Mise à jour envoyée au NAS")
+			logf("%s", T("Mise à jour envoyée au serveur", "Update sent to the server"))
 		} else {
-			logf("Mise à jour refusée par le NAS : %s", r.Status)
+			logf(T("Mise à jour refusée par le serveur : %s", "Update rejected by the server: %s"), r.Status)
 			os.Rename(path, path+".refusee")
 		}
 		last = -1

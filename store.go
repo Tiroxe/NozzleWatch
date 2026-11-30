@@ -20,7 +20,7 @@ type AppConfig struct {
 	OBSPrinter string       `json:"obs_printer"` // imprimante affichée dans OBS (live.js / overlay)
 	Overlays   string       `json:"overlays"`    // dossier où écrire live.js (vide = automatique)
 	Demo       bool         `json:"demo"`
-	Lang       string       `json:"lang"`
+	Lang       string       `json:"lang"` // "fr", "en" ou vide (automatique)
 	Schema     int          `json:"schema"`
 	Ntfy       string       `json:"ntfy"`          // sujet ntfy (notifications téléphone)
 	Shortcut   string       `json:"shortcut"`      // exe pour lequel le raccourci bureau a été créé
@@ -43,12 +43,13 @@ var (
 func newID() string { b := make([]byte, 4); rand.Read(b); return hex.EncodeToString(b) }
 
 func loadConfig() {
-	cfg = AppConfig{Theme: "dark", Lang: "fr"}
+	cfg = AppConfig{Theme: "dark"}
 	if b, err := os.ReadFile(cfgPath); err == nil {
 		json.Unmarshal(b, &cfg)
 	} else {
 		migrateIni() // première ouverture : reprise d'un ancien bambu.ini s'il existe
 	}
+	setLang(cfg.Lang)
 	for i := range cfg.Printers {
 		if cfg.Printers[i].CodeEnc != "" {
 			if raw, err := base64.StdEncoding.DecodeString(cfg.Printers[i].CodeEnc); err == nil {
@@ -95,7 +96,7 @@ func migrateIni() {
 		return
 	}
 	defer f.Close()
-	p := PrinterCfg{ID: newID(), Name: "Imprimante 1", Model: "P2S", Enabled: true, Camera: true}
+	p := PrinterCfg{ID: newID(), Name: T("Imprimante 1", "Printer 1"), Model: "P2S", Enabled: true, Camera: true}
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		k, v, ok := strings.Cut(strings.TrimPrefix(strings.TrimSpace(sc.Text()), "\ufeff"), "=")

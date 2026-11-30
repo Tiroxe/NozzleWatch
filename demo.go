@@ -26,6 +26,10 @@ func demoPrinters() []*Printer {
 	models := []string{"X1 Carbon", "P1S", "P2S", "A1", "A1 mini", "H2D", "X1E", "P1P"}
 	files := []string{"Support casque", "Boîte modulaire", "Vase spirale", "Engrenage 40 dents", "Porte-clés logo", "Charnière renforcée",
 		"Pot à crayons", "Figurine dragon", "Clip de câble x20", "Coque manette", "Lampe tressée", "Organiseur tiroir", "Plaque gravée", "Benchy", "Support casque audio"}
+	if lang() == "en" {
+		files = []string{"Headphone stand", "Modular box", "Spiral vase", "40-tooth gear", "Logo keychain", "Reinforced hinge",
+			"Pencil cup", "Dragon figurine", "Cable clip x20", "Controller shell", "Braided lamp", "Drawer organizer", "Engraved plate", "Benchy", "Headset stand"}
+	}
 	fils := [][2]string{{"PLA", "#FF9016"}, {"PETG", "#0A2989"}, {"PLA", "#00AE42"}, {"ASA", "#1A1A1A"}, {"PLA", "#F2F2EC"}, {"TPU", "#C12E1F"}, {"PETG", "#8E9089"}, {"PLA", "#F5547C"}}
 	kinds := []string{"running", "running", "running", "pause", "running", "finish", "running", "idle", "running", "offline", "running", "running", "failed", "running", "idle"}
 	var out []*Printer
@@ -43,7 +47,7 @@ func demoPrinters() []*Printer {
 		default:
 			d.nozzle, d.bed = 220, 55
 		}
-		p := newPrinter(PrinterCfg{ID: fmt.Sprintf("demo%02d", i+1), Name: fmt.Sprintf("Imprimante %02d", i+1), Model: models[i%len(models)], Enabled: true})
+		p := newPrinter(PrinterCfg{ID: fmt.Sprintf("demo%02d", i+1), Name: fmt.Sprintf(T("Imprimante %02d", "Printer %02d"), i+1), Model: models[i%len(models)], Enabled: true})
 		p.demo = d
 		out = append(out, p)
 	}

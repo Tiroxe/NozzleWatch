@@ -38,15 +38,15 @@ func updateWatcher(ln net.Listener) {
 			last = st.Size()
 			continue
 		}
-		logf("Mise à jour trouvée : redémarrage")
+		logf("%s", T("Mise à jour trouvée : redémarrage", "Update found: restarting"))
 		if err := os.Rename(exe, exe+".old"); err != nil {
-			logf("Mise à jour impossible : %v", err)
+			logf(T("Mise à jour impossible : %v", "Update failed: %v"), err)
 			os.Remove(upd)
 			continue
 		}
 		if err := os.Rename(upd, exe); err != nil {
 			os.Rename(exe+".old", exe)
-			logf("Mise à jour impossible : %v", err)
+			logf(T("Mise à jour impossible : %v", "Update failed: %v"), err)
 			continue
 		}
 		camStop()
@@ -61,7 +61,7 @@ func updateWatcher(ln net.Listener) {
 			os.Exit(0) // demarrer.sh relance l'appli
 		}
 		if err := hiddenCmd(exe, "--fond").Start(); err != nil {
-			logf("Relancement impossible : %v", err)
+			logf(T("Relancement impossible : %v", "Restart failed: %v"), err)
 		}
 		os.Exit(0)
 	}

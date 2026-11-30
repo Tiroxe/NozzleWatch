@@ -3,6 +3,7 @@ package main
 // Serveur local : tableau de bord, overlay OBS générique, état JSON et API de réglages.
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/csv"
 	"encoding/json"
@@ -49,7 +50,7 @@ func writeJSON(w http.ResponseWriter, v any) {
 func allowed(w http.ResponseWriter, r *http.Request) bool {
 	o := r.Header.Get("Origin")
 	if r.Method != http.MethodPost || r.Header.Get("X-PM") != "1" || (o != "" && o != "http://"+addr && o != "http://localhost:8765" && o != "http://"+r.Host) {
-		http.Error(w, "refusé", 403)
+		http.Error(w, T("refusé", "forbidden"), 403)
 		return false
 	}
 	return true
@@ -59,9 +60,16 @@ func page(b []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Write(b)
+		l := lang()
+		if q := r.URL.Query().Get("lang"); q == "fr" || q == "en" {
+			l = q
+		}
+		w.Write(bytes.Replace(b, []byte(`lang="fr"`), []byte(`lang="`+l+`"`), 1))
 	}
 }
+
+//go:embed i18n.js
+var i18nJS []byte
 
 func decodeJSON(r *http.Request, v any) error {
 	return json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(v)
@@ -82,6 +90,11 @@ func serveWeb(ln net.Listener) {
 		page(dashboardHTML)(w, r)
 	})
 	m.HandleFunc("/overlay", page(overlayHTML))
+	m.HandleFunc("/i18n.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(i18nJS)
+	})
 	m.HandleFunc("/palettes.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
@@ -105,7 +118,8 @@ func serveWeb(ln net.Listener) {
 		conf := map[string]any{"theme": cfg.Theme, "obs": cfg.OBSPrinter, "demo": cfg.Demo, "overlays": cfg.Overlays, "ntfy": cfg.Ntfy,
 			"brand": brand, "cam": camAvailable(), "camApi": "http://" + camAPI, "camRtsp": "rtsp://" + camRTSP,
 			"remote": cfg.Remote, "hasPin": cfg.PinHash != "", "atelier": atelierEnabled(), "palette": palette(), "server": serverMode,
-			"watts": cfg.Watts, "kwh_price": cfg.KwhPrice, "kg_price": cfg.KgPrice}
+			"watts": cfg.Watts, "kwh_price": cfg.KwhPrice, "kg_price": cfg.KgPrice,
+			"lang": cfg.Lang, "langEff": langOf(cfg.Lang)}
 		list := make([]map[string]any, 0, len(cfg.Printers))
 		for _, p := range cfg.Printers {
 			list = append(list, map[string]any{"id": p.ID, "name": p.Name, "model": p.Model, "ip": p.IP, "serial": p.Serial, "enabled": p.Enabled, "camera": p.Camera, "hasCode": p.Code != ""})
@@ -135,7 +149,7 @@ func serveWeb(ln net.Listener) {
 			Delete                            bool
 		}
 		if json.NewDecoder(r.Body).Decode(&in) != nil {
-			http.Error(w, "données invalides", 400)
+			http.Error(w, T("données invalides", "invalid data"), 400)
 			return
 		}
 		cfgMu.Lock()
@@ -150,12 +164,12 @@ func serveWeb(ln net.Listener) {
 			if cfg.OBSPrinter == in.ID {
 				cfg.OBSPrinter = ""
 			}
-			logf("Imprimante supprimée")
+			logf("%s", T("Imprimante supprimée", "Printer removed"))
 		} else {
 			in.Name, in.IP, in.Serial = strings.TrimSpace(in.Name), strings.TrimSpace(in.IP), strings.ToUpper(strings.TrimSpace(in.Serial))
 			if in.Name == "" || in.IP == "" || in.Serial == "" {
 				cfgMu.Unlock()
-				http.Error(w, "Nom, IP et numéro de série sont obligatoires.", 400)
+				http.Error(w, T("Nom, IP et numéro de série sont obligatoires.", "Name, IP and serial number are required."), 400)
 				return
 			}
 			found := false
@@ -172,7 +186,7 @@ func serveWeb(ln net.Listener) {
 			if !found {
 				if strings.TrimSpace(in.Code) == "" {
 					cfgMu.Unlock()
-					http.Error(w, "Le code d'accès est obligatoire pour une nouvelle imprimante.", 400)
+					http.Error(w, T("Le code d'accès est obligatoire pour une nouvelle imprimante.", "The access code is required for a new printer."), 400)
 					return
 				}
 				p := PrinterCfg{ID: newID(), Name: in.Name, Model: in.Model, IP: in.IP, Serial: in.Serial, Code: strings.TrimSpace(in.Code), Enabled: true, Camera: in.Camera}
@@ -181,7 +195,7 @@ func serveWeb(ln net.Listener) {
 					cfg.OBSPrinter = p.ID
 				}
 			}
-			logf("Imprimante enregistrée : %s (%s)", in.Name, in.IP)
+			logf(T("Imprimante enregistrée : %s (%s)", "Printer saved: %s (%s)"), in.Name, in.IP)
 		}
 		err := saveConfig()
 		cfgMu.Unlock()
@@ -211,6 +225,17 @@ func serveWeb(ln net.Listener) {
 		if v, ok := in["palette"]; ok {
 			json.Unmarshal(v, &cfg.Palette)
 		}
+		if v, ok := in["lang"]; ok {
+			old := lang()
+			json.Unmarshal(v, &cfg.Lang)
+			if cfg.Lang != "fr" && cfg.Lang != "en" {
+				cfg.Lang = ""
+			}
+			setLang(cfg.Lang)
+			if cfg.Demo && lang() != old {
+				need = true // noms des imprimantes de démo
+			}
+		}
 		for k, dst := range map[string]*float64{"watts": &cfg.Watts, "kwh_price": &cfg.KwhPrice, "kg_price": &cfg.KgPrice} {
 			if v, ok := in[k]; ok {
 				var x float64
@@ -231,7 +256,7 @@ func serveWeb(ln net.Listener) {
 			pin = strings.TrimSpace(pin)
 			if len(pin) < 4 || len(pin) > 12 || strings.Trim(pin, "0123456789") != "" {
 				cfgMu.Unlock()
-				writeJSON(w, map[string]any{"ok": false, "error": "Le code PIN doit faire 4 à 12 chiffres."})
+				writeJSON(w, map[string]any{"ok": false, "error": T("Le code PIN doit faire 4 à 12 chiffres.", "The PIN must be 4 to 12 digits.")})
 				return
 			}
 			ensureSecret()
@@ -263,9 +288,9 @@ func serveWeb(ln net.Listener) {
 			t := cfg.Ntfy
 			cfgMu.Unlock()
 			if t == "" {
-				err = errors.New("indique d'abord un sujet")
+				err = errors.New(T("indique d'abord un sujet", "enter a topic first"))
 			} else {
-				err = sendNtfy(t, "Test "+appName, "Les notifications arrivent bien sur ton téléphone 👍", "tada")
+				err = sendNtfy(t, "Test "+appName, T("Les notifications arrivent bien sur ton téléphone 👍", "Notifications reach your phone 👍"), "tada")
 			}
 		}
 		if _, ok := in["reconnect"]; ok {
@@ -316,7 +341,7 @@ func serveWeb(ln net.Listener) {
 			Source string
 		}
 		if decodeJSON(r, &in) != nil {
-			http.Error(w, "données invalides", 400)
+			http.Error(w, T("données invalides", "invalid data"), 400)
 			return
 		}
 		src := "manuel"
@@ -335,7 +360,7 @@ func serveWeb(ln net.Listener) {
 		}
 		var in struct{ ID, Result string }
 		if decodeJSON(r, &in) != nil {
-			http.Error(w, "données invalides", 400)
+			http.Error(w, T("données invalides", "invalid data"), 400)
 			return
 		}
 		if err := setJobResult(in.ID, in.Result); err != nil {
@@ -350,22 +375,40 @@ func serveWeb(ln net.Listener) {
 	})
 	m.HandleFunc("/history.csv", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="historique-impressions.csv"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="`+T("historique-impressions", "print-history")+`.csv"`)
 		cw := csv.NewWriter(w)
-		cw.Comma = ';'
+		en := lang() == "en"
+		if !en {
+			cw.Comma = ';'
+		}
+		df := "02/01/2006 15:04"
+		if en {
+			df = "2006-01-02 15:04"
+		}
+		dec := func(v float64, p int) string {
+			x := strconv.FormatFloat(v, 'f', p, 64)
+			if en {
+				return x
+			}
+			return strings.Replace(x, ".", ",", 1)
+		}
 		w.Write([]byte("\ufeff"))
-		cw.Write([]string{"Fin", "Début", "Imprimante", "Fichier", "Durée (min)", "Résultat", "Progression %", "Couches", "Filaments", "Électricité (kWh)", "Coût électricité (€)", "Filament (g)", "Coût filament (€)", "Coût de revient (€)"})
-		res := map[string]string{"ok": "Réussie", "failed": "Échouée", "cancelled": "Annulée"}
+		if en {
+			cw.Write([]string{"End", "Start", "Printer", "File", "Duration (min)", "Result", "Progress %", "Layers", "Filaments", "Electricity (kWh)", "Electricity cost (€)", "Filament (g)", "Filament cost (€)", "Total cost (€)"})
+		} else {
+			cw.Write([]string{"Fin", "Début", "Imprimante", "Fichier", "Durée (min)", "Résultat", "Progression %", "Couches", "Filaments", "Électricité (kWh)", "Coût électricité (€)", "Filament (g)", "Coût filament (€)", "Coût de revient (€)"})
+		}
+		res := map[string]string{"ok": T("Réussie", "Success"), "failed": T("Échouée", "Failed"), "cancelled": T("Annulée", "Cancelled")}
 		for _, j := range withElec(historyList()) {
 			var fs []string
 			for _, f := range j.Filaments {
 				fs = append(fs, f.Type+" "+f.Color)
 			}
-			cw.Write([]string{time.Unix(j.End, 0).Format("02/01/2006 15:04"), time.Unix(j.Start, 0).Format("02/01/2006 15:04"), j.Printer, j.Name,
+			cw.Write([]string{time.Unix(j.End, 0).Format(df), time.Unix(j.Start, 0).Format(df), j.Printer, j.Name,
 				strconv.FormatInt(j.Duration/60, 10), res[j.Result], strconv.Itoa(j.Percent), strconv.Itoa(j.Layers), strings.Join(fs, ", "),
-				strings.Replace(strconv.FormatFloat(j.Kwh, 'f', 3, 64), ".", ",", 1), strings.Replace(strconv.FormatFloat(j.Cost, 'f', 2, 64), ".", ",", 1),
-				strings.Replace(strconv.FormatFloat(j.Grams, 'f', 1, 64), ".", ",", 1), strings.Replace(strconv.FormatFloat(j.FilCost, 'f', 2, 64), ".", ",", 1),
-				strings.Replace(strconv.FormatFloat(j.FilCost+j.Cost, 'f', 2, 64), ".", ",", 1)})
+				dec(j.Kwh, 3), dec(j.Cost, 2),
+				dec(j.Grams, 1), dec(j.FilCost, 2),
+				dec(j.FilCost+j.Cost, 2)})
 		}
 		cw.Flush()
 	})
@@ -383,7 +426,7 @@ func serveWeb(ln net.Listener) {
 	var h http.Handler = m
 	if serverMode {
 		public := func(p string) bool {
-			return p == "/status" || p == "/status/all" || p == "/api/events" || p == "/api/nas-update" || p == "/overlay" || p == "/palettes.js" || p == "/manifest.webmanifest" || p == "/sw.js" || p == "/favicon.ico" || p == "/favicon.png" || p == "/apple-touch-icon.png" || strings.HasPrefix(p, "/icon-") || strings.HasPrefix(p, "/obs/")
+			return p == "/status" || p == "/status/all" || p == "/api/events" || p == "/api/nas-update" || p == "/overlay" || p == "/palettes.js" || p == "/i18n.js" || p == "/manifest.webmanifest" || p == "/sw.js" || p == "/favicon.ico" || p == "/favicon.png" || p == "/apple-touch-icon.png" || strings.HasPrefix(p, "/icon-") || strings.HasPrefix(p, "/obs/")
 		}
 		h = authHandler(m, public, true)
 	}

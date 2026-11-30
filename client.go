@@ -57,7 +57,7 @@ func eventsHandler(w http.ResponseWriter, r *http.Request) {
 
 // runClient : PC en mode « notifications seulement ».
 func runClient(ln net.Listener, nas string) {
-	logf("%s %s démarré en mode notifications (appli sur %s)", appName, version, nas)
+	logf(T("%s %s démarré en mode notifications (appli sur %s)", "%s %s started in notifications-only mode (app on %s)"), appName, version, nas)
 	go updateWatcher(ln)
 	go nasUpdateForwarder(nas)
 	go http.Serve(ln, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { // ancien raccourci : renvoie vers le NAS
@@ -82,16 +82,16 @@ func runClient(ln net.Listener, nas string) {
 		st, ok := status, time.Since(lastOK) < 30*time.Second
 		mu.Unlock()
 		if !ok {
-			TraySet("err", appName+" · NAS injoignable")
+			TraySet("err", appName+T(" · serveur injoignable", " · server unreachable"))
 			return
 		}
 		run, pause, off := counts(st)
-		tip := fmt.Sprintf("%s · %d en cours", appName, run)
+		tip := fmt.Sprintf(T("%s · %d en cours", "%s · %d printing"), appName, run)
 		if pause > 0 {
-			tip += fmt.Sprintf(" · %d en pause", pause)
+			tip += fmt.Sprintf(T(" · %d en pause", " · %d paused"), pause)
 		}
 		if off > 0 {
-			tip += fmt.Sprintf(" · %d hors ligne", off)
+			tip += fmt.Sprintf(T(" · %d hors ligne", " · %d offline"), off)
 		}
 		icon := "ok"
 		if len(st) == 0 || off == len(st) {
@@ -148,24 +148,24 @@ func runClient(ln net.Listener, nas string) {
 		st := status
 		mu.Unlock()
 		run, pause, off := counts(st)
-		items := []MenuItem{{Label: fmt.Sprintf("%d en cours · %d en pause · %d hors ligne", run, pause, off), Disabled: true}, {Sep: true}}
+		items := []MenuItem{{Label: fmt.Sprintf(T("%d en cours · %d en pause · %d hors ligne", "%d printing · %d paused · %d offline"), run, pause, off), Disabled: true}, {Sep: true}}
 		for _, s := range st {
 			line := fmt.Sprint(s["printer"]) + " — "
 			stt, _ := s["state"].(string)
 			if s["ok"] != true {
-				line += "hors ligne"
+				line += T("hors ligne", "offline")
 			} else if stt == "RUNNING" || stt == "PAUSE" {
 				line += fmt.Sprintf("%v %% · %s", s["percent"], niceName(s["name"]))
 			} else {
-				line += "au repos"
+				line += T("au repos", "idle")
 			}
 			id := fmt.Sprint(s["id"])
 			items = append(items, MenuItem{Label: line, Action: func() { openURL(nas + "/#imp-" + id) }})
 		}
 		return append(items, MenuItem{Sep: true},
-			MenuItem{Label: "Ouvrir l'appli (NAS)", Action: func() { openURL(nas + "/") }},
-			MenuItem{Label: "Démarrer avec Windows", Checked: startupEnabled(), Action: func() { setStartup(!startupEnabled()) }},
-			MenuItem{Label: "Quitter", Action: func() { logf("Arrêt"); TrayQuit() }},
+			MenuItem{Label: T("Ouvrir l'appli (serveur)", "Open the app (server)"), Action: func() { openURL(nas + "/") }},
+			MenuItem{Label: T("Démarrer avec Windows", "Start with Windows"), Checked: startupEnabled(), Action: func() { setStartup(!startupEnabled()) }},
+			MenuItem{Label: T("Quitter", "Quit"), Action: func() { logf("%s", T("Arrêt", "Stopped")); TrayQuit() }},
 		)
 	}, func() { refresh() })
 	ln.Close()

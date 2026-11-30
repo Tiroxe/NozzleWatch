@@ -4,9 +4,11 @@ Suivi en direct de toutes tes imprimantes **Bambu Lab** sur ton réseau local : 
 
 Un seul fichier, aucune dépendance, aucun compte : l'appli parle directement aux imprimantes (MQTT local), rien ne passe par le cloud.
 
+Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · Instagram **@le.petit.print**
+
 ![Tableau de bord](docs/tableau.png)
 
-> 🇬🇧 *English summary at the bottom.*
+> 🇬🇧 *The app is available in English and French. English summary at the bottom.*
 
 ## Fonctions
 
@@ -20,12 +22,11 @@ Un seul fichier, aucune dépendance, aucun compte : l'appli parle directement au
 - **Mode serveur** pour un NAS ou un Raspberry Pi (Linux, 24 h/24), le PC ne gardant que les notifications.
 - **6 thèmes de couleurs**, chacun en clair et en sombre.
 - **Mode démo** (15 imprimantes simulées) pour essayer sans imprimante.
+- **Français et anglais** : langue de Windows par défaut, modifiable dans les réglages.
 
 | Historique et coûts | Vue détaillée | Téléphone |
 |---|---|---|
 | ![Historique](docs/historique.png) | ![Détail](docs/detail.png) | ![Mobile](docs/mobile.png) |
-
-L'interface est en français.
 
 ## Installation (Windows)
 
@@ -57,7 +58,7 @@ sh demarrer.sh &
 
 ## Overlay OBS
 
-Ajoute une **source navigateur** de 600×160 avec l'adresse indiquée dans ⚙ Réglages, par exemple `http://127.0.0.1:8765/overlay?id=<id>&theme=dark`. Pour des overlays en fichiers locaux, l'appli écrit aussi `live.js` dans le dossier choisi dans les réglages.
+Ajoute une **source navigateur** de 600×160 avec l'adresse indiquée dans ⚙ Réglages, par exemple `http://127.0.0.1:8765/overlay?id=<id>&theme=dark`. Ajoute `&lang=en` ou `&lang=fr` pour forcer la langue de l'overlay. Pour des overlays en fichiers locaux, l'appli écrit aussi `live.js` dans le dossier choisi dans les réglages.
 
 ## Sécurité et vie privée
 
@@ -82,9 +83,17 @@ Pour régénérer les ressources Windows après avoir modifié `icon.ico`, `app.
 
 Pousser un tag `v*` déclenche la compilation et la publication automatiques d'une release (`.github/workflows/release.yml`).
 
-## Licence
+## Support
 
-[MIT](LICENSE). La caméra utilise [go2rtc](https://github.com/AlexxIT/go2rtc) (licence MIT), qui n'est pas inclus dans ce dépôt et se télécharge séparément.
+Projet personnel, partagé **gratuitement et sans support**. Les signalements de bugs (Issues) sont les bienvenus, mais il n'y a aucune garantie de réponse ni de correction. Tu peux corriger le problème toi-même et proposer ta modification (Pull Request).
+
+## Licence et crédit
+
+Licence [Apache 2.0](LICENSE) : tu peux utiliser, modifier et redistribuer ce projet librement, y compris dans un projet commercial.
+
+**Une seule condition importante :** toute copie ou version modifiée que tu distribues doit garder le fichier [NOTICE](NOTICE), qui crédite **Le Petit Print (@le.petit.print)**. Tu dois aussi garder la licence et signaler les fichiers que tu as modifiés. Si tu reprends le projet, merci de le mentionner de façon visible, par exemple « basé sur Print Monitor de Le Petit Print · instagram.com/le.petit.print ».
+
+La caméra utilise [go2rtc](https://github.com/AlexxIT/go2rtc) (licence MIT), qui n'est pas inclus dans ce dépôt et se télécharge séparément.
 
 Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu Lab. « Bambu Lab » est une marque de son propriétaire.
 
@@ -92,7 +101,9 @@ Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu La
 
 ## English summary
 
-**Print Monitor** is a single-binary, dependency-free dashboard for **Bambu Lab** printers on your LAN, using local MQTT with no cloud and no account. It shows:
+![Dashboard](docs/dashboard-en.png)
+
+**Print Monitor** by **[Le Petit Print](https://www.instagram.com/le.petit.print/)** (@le.petit.print) is a single-binary, dependency-free dashboard for **Bambu Lab** printers on your LAN, using local MQTT with no cloud and no account. It shows:
 
 - live progress, ETA, temperatures and AMS spools;
 - the camera on X1, P2S and H2 (needs [go2rtc](https://github.com/AlexxIT/go2rtc));
@@ -100,10 +111,14 @@ Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu La
 - Windows tray notifications, optional phone push via ntfy, and an OBS overlay;
 - PIN-protected phone access and a Linux server mode for a NAS or Raspberry Pi.
 
-The UI is in French. To get started:
+The UI is available in English and French; it follows the Windows language by default and can be changed in Settings. To get started:
 
 1. Enable LAN mode on the printer, plus developer mode on recent firmware.
 2. Run the binary and open `http://127.0.0.1:8765`.
 3. Add the printer with its IP, serial number and access code.
 
-It is MIT licensed and not affiliated with Bambu Lab.
+It is free and comes with no support: issues are welcome, but replies and fixes are not guaranteed.
+
+It is licensed under Apache 2.0. You may use, modify and redistribute it, commercially too, as long as you keep the [NOTICE](NOTICE) file crediting **Le Petit Print (@le.petit.print)**, keep the license, and mark the files you changed. A visible "based on Print Monitor by Le Petit Print" is appreciated.
+
+It is not affiliated with Bambu Lab.

@@ -24,9 +24,9 @@ func makeShortcut() error {
 		"$s.TargetPath=" + q(exe) + ";$s.WorkingDirectory=" + q(filepath.Dir(exe)) + ";$s.IconLocation=" + q(exe+",0") + ";$s.Description=" + q(appName) + ";$s.Save()"
 	err = hiddenCmd("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps).Run()
 	if err != nil {
-		logf("Raccourci bureau impossible : %v", err)
+		logf(T("Raccourci bureau impossible : %v", "Desktop shortcut failed: %v"), err)
 	} else {
-		logf("Raccourci créé sur le bureau")
+		logf("%s", T("Raccourci créé sur le bureau", "Desktop shortcut created"))
 	}
 	return err
 }
