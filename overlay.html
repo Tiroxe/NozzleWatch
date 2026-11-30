@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Overlay</title>
+<style>
+:root{--sf:rgba(23,26,32,.88);--tx:#e8eaed;--mu:#9aa3b2;--ac:#4f8cff;--bd:rgba(255,255,255,.08)}
+.light{--sf:rgba(255,255,255,.92);--tx:#15181d;--mu:#6b7280;--ac:#2563eb;--bd:rgba(0,0,0,.08)}
+*{margin:0;padding:0;box-sizing:border-box}html,body{background:transparent;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
+.w{position:absolute;left:10px;top:10px;width:580px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px 20px;color:var(--tx);
+  backdrop-filter:blur(8px);transition:opacity .4s}
+.h{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mu);font-weight:600}
+.h i{width:9px;height:9px;border-radius:50%;background:var(--ac);animation:b 1.6s infinite}@keyframes b{50%{opacity:.3}}
+.h .s{margin-left:auto}
+.f{font-size:24px;font-weight:700;margin:6px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r{display:flex;align-items:center;gap:14px}
+.bar{flex:1;height:10px;border-radius:6px;background:var(--bd);overflow:hidden}.bar b{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .8s}
+.p{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.k{display:flex;gap:22px;margin-top:10px;font-size:13px;color:var(--mu)}.k b{color:var(--tx);font-variant-numeric:tabular-nums}
+</style></head><body><div class="w" id="w" style="opacity:0">
+<div class="h"><i></i><span id="pn"></span><span class="s" id="st"></span></div>
+<div class="f" id="f"></div><div class="r"><div class="bar"><b id="bar"></b></div><div class="p" id="p"></div></div>
+<div class="k"><span>Couche <b id="l"></b></span><span>Reste <b id="rm"></b></span><span>Buse <b id="nz"></b></span><span>Plateau <b id="bd"></b></span></div></div>
+<script>
+const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), pad = n => String(n).padStart(2,"0");
+if (q.get("theme")==="light") document.body.className = q.get("theme");
+let base = null;
+async function up(){ let s; try { s = await (await fetch("/status" + (q.get("id") ? "?id=" + encodeURIComponent(q.get("id")) : ""), {cache:"no-store"})).json(); } catch(e) { return; }
+  const act = s.ok && ["RUNNING","PAUSE","PREPARE","FINISH"].includes(s.state);
+  $("w").style.opacity = act ? 1 : 0; if (!act) return;
+  const pct = s.state === "FINISH" ? 100 : (s.percent || 0);
+  $("pn").textContent = s.printer || ""; $("st").textContent = {RUNNING:"En impression",PAUSE:"En pause",PREPARE:"Préparation",FINISH:"Terminée ✓"}[s.state];
+  $("f").textContent = (s.name || "Impression").replace(/[_\-.]+/g," ");
+  $("bar").style.width = pct + "%"; $("p").textContent = Math.floor(pct) + " %"; $("l").textContent = `${s.layer ?? "—"}/${s.layers ?? "—"}`;
+  $("nz").textContent = Math.round(s.nozzle ?? 0) + "°"; $("bd").textContent = Math.round(s.bed ?? 0) + "°";
+  base = s.remaining_sec != null && s.state !== "FINISH" ? { v: s.remaining_sec, t: Date.now() } : null; tick(); }
+function tick(){ if (!base) { $("rm").textContent = "—"; return; } const r = Math.max(0, Math.round(base.v - (Date.now() - base.t)/1000));
+  $("rm").textContent = `${Math.floor(r/3600)}:${pad(Math.floor(r%3600/60))}:${pad(r%60)}`; }
+up(); setInterval(up, 2000); setInterval(tick, 1000);
+</script></body></html>

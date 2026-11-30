@@ -1,0 +1,19 @@
+# Binaires
+*.exe
+/printmonitor
+/print-monitor*
+/dist/
+go2rtc*
+!go2rtc.yaml.example
+
+# Données personnelles créées à côté de l'appli (codes d'accès, historique...)
+config.json
+history.json
+en_cours.json
+etat_*.json
+historique_import.json
+live.js
+sauvegardes/
+update
+update-nas*
+*.log

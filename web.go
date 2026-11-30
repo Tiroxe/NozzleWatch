@@ -1,0 +1,400 @@
+package main
+
+// Serveur local : tableau de bord, overlay OBS générique, état JSON et API de réglages.
+
+import (
+	_ "embed"
+	"encoding/csv"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+//go:embed dashboard.html
+var dashboardHTML []byte
+
+//go:embed overlay.html
+var overlayHTML []byte
+
+//go:embed palettes.js
+var palettesJS []byte
+
+func palette() string { // à appeler avec cfgMu verrouillé
+	if cfg.Palette != "" {
+		return cfg.Palette
+	}
+	return "classique"
+}
+
+func cors(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Access-Control-Allow-Private-Network", "true")
+	h.Set("Access-Control-Allow-Headers", "*")
+	h.Set("Cache-Control", "no-store")
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(v)
+}
+
+// Les modifications ne sont acceptées que depuis le tableau de bord (protection contre les sites web).
+func allowed(w http.ResponseWriter, r *http.Request) bool {
+	o := r.Header.Get("Origin")
+	if r.Method != http.MethodPost || r.Header.Get("X-PM") != "1" || (o != "" && o != "http://"+addr && o != "http://localhost:8765" && o != "http://"+r.Host) {
+		http.Error(w, "refusé", 403)
+		return false
+	}
+	return true
+}
+
+func page(b []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(b)
+	}
+}
+
+func decodeJSON(r *http.Request, v any) error {
+	return json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(v)
+}
+
+var mainMux *http.ServeMux
+
+func serveWeb(ln net.Listener) {
+	m := http.NewServeMux()
+	mainMux = m
+	registerAtelier(m)
+	m.Handle("/cam/", camProxy())
+	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		page(dashboardHTML)(w, r)
+	})
+	m.HandleFunc("/overlay", page(overlayHTML))
+	m.HandleFunc("/palettes.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(palettesJS)
+	})
+	m.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) { // compatibilité : imprimante affichée dans OBS
+		cors(w)
+		if id := r.URL.Query().Get("id"); id != "" {
+			for _, s := range allSummaries() {
+				if s["id"] == id {
+					writeJSON(w, s)
+					return
+				}
+			}
+		}
+		writeJSON(w, obsSummary())
+	})
+	m.HandleFunc("/status/all", func(w http.ResponseWriter, r *http.Request) { cors(w); writeJSON(w, allSummaries()) })
+	m.HandleFunc("/api/state", func(w http.ResponseWriter, r *http.Request) {
+		cfgMu.Lock()
+		conf := map[string]any{"theme": cfg.Theme, "obs": cfg.OBSPrinter, "demo": cfg.Demo, "overlays": cfg.Overlays, "ntfy": cfg.Ntfy,
+			"brand": brand, "cam": camAvailable(), "camApi": "http://" + camAPI, "camRtsp": "rtsp://" + camRTSP,
+			"remote": cfg.Remote, "hasPin": cfg.PinHash != "", "atelier": atelierEnabled(), "palette": palette(), "server": serverMode,
+			"watts": cfg.Watts, "kwh_price": cfg.KwhPrice, "kg_price": cfg.KgPrice}
+		list := make([]map[string]any, 0, len(cfg.Printers))
+		for _, p := range cfg.Printers {
+			list = append(list, map[string]any{"id": p.ID, "name": p.Name, "model": p.Model, "ip": p.IP, "serial": p.Serial, "enabled": p.Enabled, "camera": p.Camera, "hasCode": p.Code != ""})
+		}
+		cfgMu.Unlock()
+		logMu.Lock()
+		lines := append([]string(nil), logLines...)
+		logMu.Unlock()
+		if len(lines) > 60 {
+			lines = lines[len(lines)-60:]
+		}
+		conf["overlaysDir"], conf["startup"], conf["version"], conf["app"] = overlaysDir(), startupEnabled(), version, appName
+		remMu.Lock()
+		conf["remoteErr"], conf["remoteOn"] = remErr, remSrv != nil
+		remMu.Unlock()
+		conf["lan"] = lanURLs()
+		conf["local"] = isLocal(r)
+		writeJSON(w, map[string]any{"live": allSummaries(), "printers": list, "settings": conf, "log": lines})
+	})
+	m.HandleFunc("/api/printer", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+		var in struct {
+			ID, Name, Model, IP, Serial, Code string
+			Enabled, Camera                   bool
+			Delete                            bool
+		}
+		if json.NewDecoder(r.Body).Decode(&in) != nil {
+			http.Error(w, "données invalides", 400)
+			return
+		}
+		cfgMu.Lock()
+		if in.Delete {
+			out := cfg.Printers[:0]
+			for _, p := range cfg.Printers {
+				if p.ID != in.ID {
+					out = append(out, p)
+				}
+			}
+			cfg.Printers = out
+			if cfg.OBSPrinter == in.ID {
+				cfg.OBSPrinter = ""
+			}
+			logf("Imprimante supprimée")
+		} else {
+			in.Name, in.IP, in.Serial = strings.TrimSpace(in.Name), strings.TrimSpace(in.IP), strings.ToUpper(strings.TrimSpace(in.Serial))
+			if in.Name == "" || in.IP == "" || in.Serial == "" {
+				cfgMu.Unlock()
+				http.Error(w, "Nom, IP et numéro de série sont obligatoires.", 400)
+				return
+			}
+			found := false
+			for i := range cfg.Printers {
+				if cfg.Printers[i].ID == in.ID && in.ID != "" {
+					c := &cfg.Printers[i]
+					c.Name, c.Model, c.IP, c.Serial, c.Enabled, c.Camera = in.Name, in.Model, in.IP, in.Serial, in.Enabled, in.Camera
+					if strings.TrimSpace(in.Code) != "" {
+						c.Code = strings.TrimSpace(in.Code)
+					}
+					found = true
+				}
+			}
+			if !found {
+				if strings.TrimSpace(in.Code) == "" {
+					cfgMu.Unlock()
+					http.Error(w, "Le code d'accès est obligatoire pour une nouvelle imprimante.", 400)
+					return
+				}
+				p := PrinterCfg{ID: newID(), Name: in.Name, Model: in.Model, IP: in.IP, Serial: in.Serial, Code: strings.TrimSpace(in.Code), Enabled: true, Camera: in.Camera}
+				cfg.Printers = append(cfg.Printers, p)
+				if cfg.OBSPrinter == "" {
+					cfg.OBSPrinter = p.ID
+				}
+			}
+			logf("Imprimante enregistrée : %s (%s)", in.Name, in.IP)
+		}
+		err := saveConfig()
+		cfgMu.Unlock()
+		if err != nil {
+			http.Error(w, "enregistrement impossible : "+err.Error(), 500)
+			return
+		}
+		rebuild()
+		writeJSON(w, map[string]any{"ok": true})
+	})
+	m.HandleFunc("/api/settings", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+		var in map[string]json.RawMessage
+		json.NewDecoder(r.Body).Decode(&in)
+		need, needRemote := false, false
+		if !isLocal(r) { // réglages sensibles : seulement depuis le PC
+			for _, k := range []string{"pin", "remote", "overlays", "startup"} {
+				delete(in, k)
+			}
+		}
+		cfgMu.Lock()
+		if v, ok := in["theme"]; ok {
+			json.Unmarshal(v, &cfg.Theme)
+		}
+		if v, ok := in["palette"]; ok {
+			json.Unmarshal(v, &cfg.Palette)
+		}
+		for k, dst := range map[string]*float64{"watts": &cfg.Watts, "kwh_price": &cfg.KwhPrice, "kg_price": &cfg.KgPrice} {
+			if v, ok := in[k]; ok {
+				var x float64
+				if json.Unmarshal(v, &x) == nil && x >= 0 {
+					*dst = x
+				}
+			}
+		}
+		if v, ok := in["obs"]; ok {
+			json.Unmarshal(v, &cfg.OBSPrinter)
+		}
+		if v, ok := in["overlays"]; ok {
+			json.Unmarshal(v, &cfg.Overlays)
+		}
+		if v, ok := in["pin"]; ok {
+			var pin string
+			json.Unmarshal(v, &pin)
+			pin = strings.TrimSpace(pin)
+			if len(pin) < 4 || len(pin) > 12 || strings.Trim(pin, "0123456789") != "" {
+				cfgMu.Unlock()
+				writeJSON(w, map[string]any{"ok": false, "error": "Le code PIN doit faire 4 à 12 chiffres."})
+				return
+			}
+			ensureSecret()
+			cfg.PinHash = pinHash(pin, cfg.Secret)
+			needRemote = true
+		}
+		if v, ok := in["remote"]; ok {
+			json.Unmarshal(v, &cfg.Remote)
+			needRemote = true
+		}
+		if v, ok := in["ntfy"]; ok {
+			json.Unmarshal(v, &cfg.Ntfy)
+			cfg.Ntfy = strings.TrimSpace(cfg.Ntfy)
+		}
+		if v, ok := in["demo"]; ok {
+			json.Unmarshal(v, &cfg.Demo)
+			need = true
+		}
+		saveConfig()
+		cfgMu.Unlock()
+		var err error
+		if v, ok := in["startup"]; ok {
+			var on bool
+			json.Unmarshal(v, &on)
+			err = setStartup(on)
+		}
+		if _, ok := in["ntfyTest"]; ok {
+			cfgMu.Lock()
+			t := cfg.Ntfy
+			cfgMu.Unlock()
+			if t == "" {
+				err = errors.New("indique d'abord un sujet")
+			} else {
+				err = sendNtfy(t, "Test "+appName, "Les notifications arrivent bien sur ton téléphone 👍", "tada")
+			}
+		}
+		if _, ok := in["reconnect"]; ok {
+			need = true
+		}
+		if need {
+			rebuild()
+		}
+		if needRemote {
+			remoteApply(mainMux)
+		}
+		if err != nil {
+			writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	})
+	m.HandleFunc("/api/detail", func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		pmu.Lock()
+		var pr *Printer
+		for _, p := range printers {
+			if p.Cfg.ID == id {
+				pr = p
+			}
+		}
+		pmu.Unlock()
+		if pr == nil {
+			http.NotFound(w, r)
+			return
+		}
+		jobs := []Job{}
+		for _, j := range historyList() {
+			if j.PrinterID == id {
+				jobs = append(jobs, j)
+			}
+		}
+		writeJSON(w, map[string]any{"live": pr.Summary(), "temps": pr.Temps(), "jobs": withElec(jobs), "stats": historyStats(jobs)})
+	})
+	go remoteApply(m)
+	m.HandleFunc("/api/jobs/grams", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+		var in struct {
+			ID     string
+			Grams  float64
+			Source string
+		}
+		if decodeJSON(r, &in) != nil {
+			http.Error(w, "données invalides", 400)
+			return
+		}
+		src := "manuel"
+		if in.Source == "piece" {
+			src = "piece"
+		}
+		if err := setJobGrams(in.ID, in.Grams, src); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	})
+	m.HandleFunc("/api/jobs/result", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+		var in struct{ ID, Result string }
+		if decodeJSON(r, &in) != nil {
+			http.Error(w, "données invalides", 400)
+			return
+		}
+		if err := setJobResult(in.ID, in.Result); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	})
+	m.HandleFunc("/api/history", func(w http.ResponseWriter, r *http.Request) {
+		list := historyList()
+		writeJSON(w, map[string]any{"jobs": withElec(list), "stats": historyStats(list)})
+	})
+	m.HandleFunc("/history.csv", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="historique-impressions.csv"`)
+		cw := csv.NewWriter(w)
+		cw.Comma = ';'
+		w.Write([]byte("\ufeff"))
+		cw.Write([]string{"Fin", "Début", "Imprimante", "Fichier", "Durée (min)", "Résultat", "Progression %", "Couches", "Filaments", "Électricité (kWh)", "Coût électricité (€)", "Filament (g)", "Coût filament (€)", "Coût de revient (€)"})
+		res := map[string]string{"ok": "Réussie", "failed": "Échouée", "cancelled": "Annulée"}
+		for _, j := range withElec(historyList()) {
+			var fs []string
+			for _, f := range j.Filaments {
+				fs = append(fs, f.Type+" "+f.Color)
+			}
+			cw.Write([]string{time.Unix(j.End, 0).Format("02/01/2006 15:04"), time.Unix(j.Start, 0).Format("02/01/2006 15:04"), j.Printer, j.Name,
+				strconv.FormatInt(j.Duration/60, 10), res[j.Result], strconv.Itoa(j.Percent), strconv.Itoa(j.Layers), strings.Join(fs, ", "),
+				strings.Replace(strconv.FormatFloat(j.Kwh, 'f', 3, 64), ".", ",", 1), strings.Replace(strconv.FormatFloat(j.Cost, 'f', 2, 64), ".", ",", 1),
+				strings.Replace(strconv.FormatFloat(j.Grams, 'f', 1, 64), ".", ",", 1), strings.Replace(strconv.FormatFloat(j.FilCost, 'f', 2, 64), ".", ",", 1),
+				strings.Replace(strconv.FormatFloat(j.FilCost+j.Cost, 'f', 2, 64), ".", ",", 1)})
+		}
+		cw.Flush()
+	})
+	m.HandleFunc("/api/events", eventsHandler)
+	m.HandleFunc("/api/nas-update", nasUpdateHandler)
+	m.HandleFunc("/obs/", func(w http.ResponseWriter, r *http.Request) { // overlays OBS servis par l'appli (version NAS)
+		d := overlaysDir()
+		if d == "" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		http.StripPrefix("/obs/", http.FileServer(http.Dir(d))).ServeHTTP(w, r)
+	})
+	var h http.Handler = m
+	if serverMode {
+		public := func(p string) bool {
+			return p == "/status" || p == "/status/all" || p == "/api/events" || p == "/api/nas-update" || p == "/overlay" || p == "/palettes.js" || p == "/manifest.webmanifest" || p == "/sw.js" || p == "/favicon.ico" || p == "/favicon.png" || p == "/apple-touch-icon.png" || strings.HasPrefix(p, "/icon-") || strings.HasPrefix(p, "/obs/")
+		}
+		h = authHandler(m, public, true)
+	}
+	(&http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
+}
+
+// isLocal : requête arrivée par le port réservé à ce PC (pas par l'accès téléphone).
+func isLocal(r *http.Request) bool {
+	if serverMode { // version NAS : la connexion par PIN a déjà été vérifiée
+		return true
+	}
+	a, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	return ok && strings.HasSuffix(a.String(), ":8765")
+}
