@@ -1,5 +1,7 @@
-NozzleWatch for macOS
-=====================
+NozzleWatch for macOS (beta)
+============================
+
+Beta: launch-tested automatically on macOS, not yet with a real printer. Feedback welcome.
 
 1. Move this NozzleWatch folder where you want to keep it (for example in your home folder).
    Your settings and history are saved inside it.
@@ -20,8 +22,10 @@ Notes
 - Free and open source, no support: https://github.com/Tiroxe/NozzleWatch
 
 
-NozzleWatch pour macOS
-======================
+NozzleWatch pour macOS (beta)
+=============================
+
+Beta : testée au lancement automatiquement sur macOS, pas encore avec une vraie imprimante. Tes retours sont les bienvenus.
 
 1. Place ce dossier NozzleWatch où tu veux le garder (par exemple dans ton dossier personnel).
    Tes réglages et ton historique sont enregistrés dedans.

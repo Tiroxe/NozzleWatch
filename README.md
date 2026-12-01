@@ -43,14 +43,16 @@ Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · In
 
 **Mise à jour** : dépose le nouvel exe sous le nom `update.exe` dans le dossier de l'appli. Elle se remplace toute seule en quelques secondes, sans perdre tes réglages.
 
-## Installation (macOS)
+## Installation (macOS, beta)
+
+> **Beta :** la version Mac est compilée et testée au lancement automatiquement sur macOS, mais pas encore avec une vraie imprimante. Tes retours sont les bienvenus, surtout sur la caméra et les notifications.
 
 1. Télécharge **`NozzleWatch-macOS-AppleSilicon.zip`** (Mac M1, M2, M3…) ou **`NozzleWatch-macOS-Intel.zip`** dans les [Releases](../../releases), puis décompresse-le. Place le dossier `NozzleWatch` où tu veux le garder : tes réglages et ton historique sont enregistrés dedans. La caméra (go2rtc) est incluse.
 2. L'appli n'est pas signée par Apple, donc macOS la bloque. Ouvre le Terminal et lance une fois (en adaptant le chemin du dossier) :
    `xattr -dr com.apple.quarantine ~/NozzleWatch`
 3. Double-clique sur **`Start NozzleWatch.command`**. Le tableau de bord s'ouvre dans le navigateur. Laisse la fenêtre du Terminal ouverte : la fermer arrête l'appli.
 
-Il n'y a pas d'icône dans la barre des menus : tout se passe dans le navigateur, et les alertes utilisent les notifications de macOS. Je n'ai pas de Mac : cette version est compilée et testée au lancement automatiquement, mais les retours de vrais utilisateurs sont les bienvenus.
+Il n'y a pas d'icône dans la barre des menus : tout se passe dans le navigateur, et les alertes utilisent les notifications de macOS.
 
 ## Mode serveur (NAS, Raspberry Pi)
 
@@ -129,7 +131,7 @@ Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu La
 - print history with electricity and filament cost, plus CSV export;
 - Windows tray notifications, optional phone push via ntfy, and an OBS overlay;
 - PIN-protected phone access and a Linux server mode for a NAS or Raspberry Pi;
-- a macOS version (Apple Silicon and Intel) that runs in the browser.
+- a macOS version (Apple Silicon and Intel, **beta**: launch-tested automatically, not yet with a real printer) that runs in the browser.
 
 The UI is available in English, French, German and Spanish; it follows the Windows language by default and can be changed in Settings. German and Spanish were not reviewed by native speakers yet: corrections are very welcome (edit `i18n.js` and `i18n_tr.go`). To get started:
 
