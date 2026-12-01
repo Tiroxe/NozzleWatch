@@ -1,0 +1,2 @@
+Installé avec NozzleWatch-Setup. Ce fichier indique à l'appli que l'installateur gère les raccourcis.
+Installed with NozzleWatch-Setup. This file tells the app that the installer manages shortcuts.

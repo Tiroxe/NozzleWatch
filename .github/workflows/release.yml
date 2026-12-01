@@ -1,4 +1,7 @@
 name: release
+# Publier une release sur GitHub compile l'appli et ajoute les fichiers à la release :
+#   NozzleWatch-Setup.exe (installateur), NozzleWatch-windows.zip (portable), nozzlewatch-linux-* (NAS / Linux).
+# Lancer à la main (Actions > release > Run workflow) compile sans publier (fichiers dans « Artifacts »).
 on:
   release:
     types: [published]
@@ -7,22 +10,51 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - run: go vet ./...
+      - name: Version
+        run: |
+          v="${{ github.event.release.tag_name }}"; v="${v#v}"; [ -n "$v" ] || v="0.0.0"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
       - name: Build
         run: |
           mkdir -p dist
-          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o "dist/NozzleWatch.exe" .
-          GOOS=linux   GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-amd64 .
-          GOOS=linux   GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-arm64 .
-          cd dist && zip -9 "NozzleWatch-windows.zip" "NozzleWatch.exe" && rm "NozzleWatch.exe"
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist/NozzleWatch.exe .
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-amd64 .
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-arm64 .
+      - name: go2rtc (caméra / camera, MIT)
+        run: |
+          curl -fsSL -o go2rtc.zip https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_win64.zip
+          7z e -y go2rtc.zip go2rtc.exe -odist
+          curl -fsSL -o dist/go2rtc-LICENSE.txt https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
+      - name: Installer (Inno Setup)
+        run: |
+          choco install innosetup -y --no-progress
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" //DAppVersion="$VERSION" installer/nozzlewatch.iss
+      - name: Portable zip
+        run: |
+          cp LICENSE dist/LICENSE.txt && cp NOTICE dist/NOTICE.txt
+          cd dist && 7z a -tzip -mx9 NozzleWatch-windows.zip NozzleWatch.exe go2rtc.exe go2rtc-LICENSE.txt LICENSE.txt NOTICE.txt
+      - uses: actions/upload-artifact@v4
         with:
-          files: dist/*
-          generate_release_notes: true
+          name: nozzlewatch-${{ env.VERSION }}
+          path: |
+            dist/NozzleWatch-Setup.exe
+            dist/NozzleWatch-windows.zip
+            dist/nozzlewatch-linux-*
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name == 'release'
+        with:
+          files: |
+            dist/NozzleWatch-Setup.exe
+            dist/NozzleWatch-windows.zip
+            dist/nozzlewatch-linux-amd64
+            dist/nozzlewatch-linux-arm64

@@ -32,12 +32,14 @@ Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · In
 
 ## Installation (Windows)
 
-1. Télécharge `NozzleWatch-windows.zip` dans les [Releases](../../releases) et décompresse-le dans un dossier à toi (par ex. `Documents\NozzleWatch`). L'appli range ses données à côté de l'exe.
-2. Lance **NozzleWatch.exe**. Une icône apparaît près de l'horloge et le tableau de bord s'ouvre sur `http://127.0.0.1:8765`.
+1. Télécharge **`NozzleWatch-Setup.exe`** dans les [Releases](../../releases) et lance-le. L'installation se fait dans ton dossier utilisateur, sans droits administrateur. Elle crée les raccourcis (bureau, menu Démarrer), peut lancer l'appli avec Windows et ajoute une désinstallation propre. La caméra (go2rtc) est incluse.
+   *Version portable :* `NozzleWatch-windows.zip`, à décompresser dans un dossier à toi (l'appli range ses données à côté de l'exe).
+2. Une icône apparaît près de l'horloge et le tableau de bord s'ouvre sur `http://127.0.0.1:8765`.
+   *Windows affiche « Windows a protégé votre ordinateur » ?* L'appli n'est pas signée (un certificat coûte plusieurs centaines d'euros par an). Clique sur **Informations complémentaires**, puis **Exécuter quand même**. Le code source est ici : tu peux vérifier ce qu'il fait, ou compiler l'appli toi-même.
 3. **Sur l'imprimante** : active le **mode LAN** et note le **code d'accès** (Réglages > Réseau). Sur les firmwares récents, il faut aussi activer le **mode développeur** pour que les applis locales puissent se connecter.
 4. Dans l'appli : **+ Ajouter une imprimante**, puis saisis son adresse IP, son numéro de série et le code d'accès.
 
-**Caméra (facultatif)** : télécharge [go2rtc](https://github.com/AlexxIT/go2rtc/releases) (`go2rtc_win64.zip`) et pose `go2rtc.exe` à côté de NozzleWatch. La caméra fonctionne avec les modèles qui diffusent en RTSPS (X1, P2S, H2). Les P1 et A1 utilisent un autre format, qui n'est pas pris en charge pour l'instant.
+**Caméra** : go2rtc est inclus dans l'installateur et dans le zip. Si tu compiles toi-même, télécharge [go2rtc](https://github.com/AlexxIT/go2rtc/releases) (`go2rtc_win64.zip`) et pose `go2rtc.exe` à côté de NozzleWatch. La caméra fonctionne avec les modèles qui diffusent en RTSPS (X1, P2S, H2). Les P1 et A1 utilisent un autre format, qui n'est pas pris en charge pour l'instant.
 
 **Mise à jour** : dépose le nouvel exe sous le nom `update.exe` dans le dossier de l'appli. Elle se remplace toute seule en quelques secondes, sans perdre tes réglages.
 
@@ -99,7 +101,7 @@ Licence [Apache 2.0](LICENSE) : tu peux utiliser, modifier et redistribuer ce pr
 
 **Une seule condition importante :** toute copie ou version modifiée que tu distribues doit garder le fichier [NOTICE](NOTICE), qui crédite **Le Petit Print (@le.petit.print)**. Tu dois aussi garder la licence et signaler les fichiers que tu as modifiés. Si tu reprends le projet, merci de le mentionner de façon visible, par exemple « basé sur NozzleWatch de Le Petit Print · instagram.com/le.petit.print ».
 
-La caméra utilise [go2rtc](https://github.com/AlexxIT/go2rtc) (licence MIT), qui n'est pas inclus dans ce dépôt et se télécharge séparément.
+La caméra utilise [go2rtc](https://github.com/AlexxIT/go2rtc) (licence MIT). Il n'est pas dans ce dépôt, mais il est ajouté, avec sa licence, à l'installateur et au zip au moment de la compilation.
 
 Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu Lab. « Bambu Lab » est une marque de son propriétaire.
 
@@ -120,7 +122,7 @@ Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu La
 The UI is available in English, French, German and Spanish; it follows the Windows language by default and can be changed in Settings. German and Spanish were not reviewed by native speakers yet: corrections are very welcome (edit `i18n.js` and `i18n_tr.go`). To get started:
 
 1. Enable LAN mode on the printer, plus developer mode on recent firmware.
-2. Run the binary and open `http://127.0.0.1:8765`.
+2. Run `NozzleWatch-Setup.exe` from the Releases (no admin rights needed, camera relay included), or the portable zip. The app is not code-signed: if SmartScreen warns you, click *More info → Run anyway*.
 3. Add the printer with its IP, serial number and access code.
 
 It is free and comes with no support: issues are welcome, but replies and fixes are not guaranteed.

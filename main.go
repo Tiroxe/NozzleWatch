@@ -295,6 +295,9 @@ func main() {
 	cfgMu.Lock()
 	needLnk := cfg.Shortcut != exe
 	cfgMu.Unlock()
+	if _, err := os.Stat(filepath.Join(exeDir, "installe.txt")); err == nil {
+		needLnk = false // installé avec NozzleWatch-Setup : l'installateur gère les raccourcis
+	}
 	if needLnk { // premier lancement à cet emplacement : (re)crée le raccourci du bureau
 		go func() {
 			if makeShortcut() == nil {
