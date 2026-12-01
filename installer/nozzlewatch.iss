@@ -30,7 +30,6 @@ OutputBaseFilename=NozzleWatch-Setup
 SetupIconFile=..\icon.ico
 UninstallDisplayIcon={app}\NozzleWatch.exe
 UninstallDisplayName=NozzleWatch
-LicenseFile=..\LICENSE
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -38,10 +37,10 @@ CloseApplications=force
 RestartApplications=no
 
 [Languages]
-Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
-Name: "en"; MessagesFile: "compiler:Default.isl"
-Name: "de"; MessagesFile: "compiler:Languages\German.isl"
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"; InfoBeforeFile: "info_fr.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "info_en.txt"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"; InfoBeforeFile: "info_de.txt"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; InfoBeforeFile: "info_es.txt"
 
 [CustomMessages]
 fr.Startup=Démarrer NozzleWatch avec Windows

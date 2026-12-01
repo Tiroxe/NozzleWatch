@@ -1,0 +1,13 @@
+﻿NozzleWatch · local dashboard for Bambu Lab printers
+
+Free and open-source software, made by Le Petit Print.
+Instagram: @le.petit.print · instagram.com/le.petit.print
+
+Source code, help and new versions:
+https://github.com/Tiroxe/NozzleWatch
+
+Apache License 2.0: you may use, modify and share it freely. The full license text (LICENSE.txt) and the credit (NOTICE.txt) are installed with the app.
+
+NozzleWatch connects directly to your printers on your local network. No account, no data sent to the Internet.
+
+Independent project, not affiliated with Bambu Lab. Provided as is, without warranty or support.
