@@ -91,10 +91,14 @@ jobs:
             [ -n "$url" ] || { echo "::error::no go2rtc build for macOS $a"; exit 1; }
             echo "go2rtc: $url"
             rm -rf g && mkdir g && curl -fsSL -o g/dl "$url"
-            if unzip -tq g/dl >/dev/null 2>&1; then unzip -q g/dl -d g/x; else mkdir g/x && mv g/dl g/x/go2rtc; fi
+            mkdir g/x
+            if unzip -tq g/dl >/dev/null 2>&1; then unzip -q g/dl -d g/x
+            elif tar -tzf g/dl >/dev/null 2>&1; then tar -xzf g/dl -C g/x
+            else mv g/dl g/x/go2rtc; fi
             f=$(find g/x -type f -name 'go2rtc*' | head -1)
             [ -n "$f" ] || { echo "::error::go2rtc not found in download"; exit 1; }
             mv "$f" "$d/go2rtc" && rm -rf g
+            file "$d/go2rtc" | grep -q "Mach-O" || { echo "::error::go2rtc is not a Mac program"; file "$d/go2rtc"; exit 1; }
             chmod +x "$d/nozzlewatch" "$d/go2rtc"
             curl -fsSL -o "$d/go2rtc-LICENSE.txt" https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
             cp LICENSE "$d/LICENSE.txt" && cp NOTICE "$d/NOTICE.txt"
@@ -107,6 +111,12 @@ jobs:
               # Test sur un vrai Mac, dans une copie (pour ne pas mettre config.json / log dans le zip)
               rm -rf t && cp -R "$d" t
               $run t/go2rtc -version
+              # go2rtc avec une config comme celle écrite par l'appli : son API doit répondre
+              printf 'api:\n  listen: "127.0.0.1:1984"\n  origin: "*"\nrtsp:\n  listen: "127.0.0.1:8554"\nwebrtc:\n  listen: ""\nlog:\n  level: warn\nstreams:\n  pm_test: rtspx://bblp:${PM_CODE_TEST}@192.0.2.1:322/streaming/live/1#backchannel=0\n' > t/g.yaml
+              ( cd t && PM_CODE_TEST=12345678 exec $run ./go2rtc -config g.yaml > g.txt 2>&1 ) &
+              gok=0; for i in $(seq 1 15); do sleep 1; curl -sf http://127.0.0.1:1984/api/streams | grep -q pm_test && { gok=1; break; }; done
+              pkill -f "go2rtc -config g.yaml" || true
+              [ "$gok" = 1 ] || { echo "::error::go2rtc API did not answer ($a)"; cat t/g.txt; exit 1; }
               ( cd t && exec $run ./nozzlewatch --fond > out.txt 2>&1 ) &
               ok=0; for i in $(seq 1 20); do sleep 1; c=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8765/ || true); [ "$c" = "200" ] && { ok=1; break; }; done
               [ "$ok" = 1 ] || { echo "::error::dashboard did not answer ($a)"; cat t/out.txt t/nozzlewatch.log || true; exit 1; }
