@@ -5,6 +5,7 @@ package main
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -22,7 +23,7 @@ var brand = ""
 var appName = "NozzleWatch"
 
 const (
-	version = "1.0"
+	version = "1.0.1"
 	addr    = "127.0.0.1:8765"
 	runName = "NozzleWatch"
 )
@@ -230,11 +231,17 @@ func writerLoop() {
 const runKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
 
 func startupEnabled() bool {
+	if runtime.GOOS != "windows" {
+		return false
+	}
 	out, err := hiddenCmd("reg", "query", runKey, "/v", runName).Output()
 	return err == nil && strings.Contains(string(out), runName)
 }
 
 func setStartup(on bool) error {
+	if runtime.GOOS != "windows" {
+		return errors.New(T("disponible seulement sous Windows", "only available on Windows"))
+	}
 	exe, _ := os.Executable()
 	if on {
 		return hiddenCmd("reg", "add", runKey, "/v", runName, "/t", "REG_SZ", "/d", `"`+exe+`"`, "/f").Run()
@@ -330,7 +337,7 @@ func main() {
 	cfgMu.Lock()
 	first := len(cfg.Printers) == 0 && !cfg.Demo
 	cfgMu.Unlock()
-	if first {
+	if first || (runtime.GOOS == "darwin" && !quiet) { // macOS : pas d'icône, le navigateur est l'appli
 		go func() { time.Sleep(800 * time.Millisecond); openDashboard() }()
 	}
 

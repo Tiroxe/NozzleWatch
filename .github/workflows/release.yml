@@ -1,6 +1,7 @@
 name: release
 # Publier une release sur GitHub compile l'appli et ajoute les fichiers à la release :
-#   NozzleWatch-Setup.exe (installateur), NozzleWatch-windows.zip (portable), nozzlewatch-linux-* (NAS / Linux).
+#   NozzleWatch-Setup.exe (installateur), NozzleWatch-windows.zip (portable), nozzlewatch-linux-* (NAS / Linux),
+#   NozzleWatch-macOS-*.zip (Mac Apple Silicon / Intel, testé au lancement sur un Mac).
 # Lancer à la main (Actions > release > Run workflow) compile sans publier (fichiers dans « Artifacts »).
 on:
   release:
@@ -61,3 +62,61 @@ jobs:
             dist/NozzleWatch-windows.zip
             dist/nozzlewatch-linux-amd64
             dist/nozzlewatch-linux-arm64
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build, test and package
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for a in arm64 amd64; do
+            case $a in arm64) n=AppleSilicon ;; amd64) n=Intel ;; esac
+            rm -rf build && d="build/NozzleWatch" && mkdir -p "$d"
+            GOOS=darwin GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$d/nozzlewatch" .
+            curl -fsSL -o g.zip "https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_mac_$a.zip"
+            rm -rf g && unzip -q g.zip -d g
+            f=$(find g -type f -name 'go2rtc*' | head -1); [ -n "$f" ] && mv "$f" "$d/go2rtc"
+            rm -rf g g.zip
+            chmod +x "$d/nozzlewatch" "$d/go2rtc"
+            curl -fsSL -o "$d/go2rtc-LICENSE.txt" https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
+            cp LICENSE "$d/LICENSE.txt" && cp NOTICE "$d/NOTICE.txt"
+            cp installer/macos/README-macOS.txt "$d/"
+            cp "installer/macos/Start NozzleWatch.command" "$d/" && chmod +x "$d/Start NozzleWatch.command"
+            file "$d/nozzlewatch" "$d/go2rtc"
+            run=""
+            if [ "$a" = "$(uname -m | sed 's/x86_64/amd64/')" ]; then run=" "; elif arch -x86_64 /usr/bin/true 2>/dev/null; then run="arch -x86_64"; fi
+            if [ -n "$run" ]; then
+              # Test sur un vrai Mac, dans une copie (pour ne pas mettre config.json / log dans le zip)
+              rm -rf t && cp -R "$d" t
+              $run t/go2rtc -version
+              ( cd t && exec $run ./nozzlewatch --fond > out.txt 2>&1 ) &
+              ok=0; for i in $(seq 1 20); do sleep 1; c=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8765/ || true); [ "$c" = "200" ] && { ok=1; break; }; done
+              [ "$ok" = 1 ] || { echo "::error::dashboard did not answer ($a)"; cat t/out.txt t/nozzlewatch.log || true; exit 1; }
+              curl -s -H "X-PM: 1" http://127.0.0.1:8765/api/state | grep -q '"win":false' || { echo "::error::bad /api/state ($a)"; exit 1; }
+              pkill -INT -f "nozzlewatch --fond"; sleep 3
+              if pgrep -f "nozzlewatch --fond" >/dev/null; then echo "::error::did not stop on Ctrl+C ($a)"; exit 1; fi
+              grep -q "Stopped\|Arrêt" t/nozzlewatch.log || { echo "::error::no clean stop in log ($a)"; cat t/nozzlewatch.log; exit 1; }
+              cat t/nozzlewatch.log
+              rm -rf t
+              echo "macOS $a: launch test OK"
+            else
+              echo "::warning::no way to run $a on this runner, launch test skipped"
+            fi
+            (cd build && zip -r -y -q "../dist/NozzleWatch-macOS-$n.zip" NozzleWatch)
+            unzip -l "dist/NozzleWatch-macOS-$n.zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nozzlewatch-macos
+          path: dist/NozzleWatch-macOS-*.zip
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name == 'release'
+        with:
+          files: |
+            dist/NozzleWatch-macOS-AppleSilicon.zip
+            dist/NozzleWatch-macOS-Intel.zip

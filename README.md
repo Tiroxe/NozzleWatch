@@ -43,6 +43,15 @@ Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · In
 
 **Mise à jour** : dépose le nouvel exe sous le nom `update.exe` dans le dossier de l'appli. Elle se remplace toute seule en quelques secondes, sans perdre tes réglages.
 
+## Installation (macOS)
+
+1. Télécharge **`NozzleWatch-macOS-AppleSilicon.zip`** (Mac M1, M2, M3…) ou **`NozzleWatch-macOS-Intel.zip`** dans les [Releases](../../releases), puis décompresse-le. Place le dossier `NozzleWatch` où tu veux le garder : tes réglages et ton historique sont enregistrés dedans. La caméra (go2rtc) est incluse.
+2. L'appli n'est pas signée par Apple, donc macOS la bloque. Ouvre le Terminal et lance une fois (en adaptant le chemin du dossier) :
+   `xattr -dr com.apple.quarantine ~/NozzleWatch`
+3. Double-clique sur **`Start NozzleWatch.command`**. Le tableau de bord s'ouvre dans le navigateur. Laisse la fenêtre du Terminal ouverte : la fermer arrête l'appli.
+
+Il n'y a pas d'icône dans la barre des menus : tout se passe dans le navigateur, et les alertes utilisent les notifications de macOS. Je n'ai pas de Mac : cette version est compilée et testée au lancement automatiquement, mais les retours de vrais utilisateurs sont les bienvenus.
+
 ## Mode serveur (NAS, Raspberry Pi)
 
 Sous Linux, l'appli démarre en mode serveur et écoute sur le port `8765` de toutes les interfaces.
@@ -67,7 +76,7 @@ Ajoute une **source navigateur** de 600×160 avec l'adresse indiquée dans ⚙ R
 ## Sécurité et vie privée
 
 - L'appli ne communique qu'avec tes imprimantes, sur ton réseau. Aucune télémétrie.
-- Sous Windows, les codes d'accès sont chiffrés avec DPAPI : seul ton compte Windows, sur ce PC, peut les lire. **Sous Linux, ils sont stockés en clair** dans `config.json` : protège ce dossier.
+- Sous Windows, les codes d'accès sont chiffrés avec DPAPI : seul ton compte Windows, sur ce PC, peut les lire. **Sous Linux et macOS, ils sont stockés en clair** dans `config.json` (lisible seulement par ton compte) : protège ce dossier.
 - Par défaut, le tableau de bord n'écoute que sur `127.0.0.1`. L'accès téléphone (port `8766`) et le mode serveur sont protégés par code PIN, avec un cookie signé et une limite de tentatives.
 - Ne publie jamais ton `config.json` : il est exclu par le `.gitignore`.
 
@@ -80,12 +89,14 @@ Avec Go 1.24 ou plus récent, sans aucune dépendance externe :
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o "NozzleWatch.exe" .
 # Linux / NAS
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o nozzlewatch-linux-arm64 .
+# macOS (Apple Silicon ; GOARCH=amd64 pour Intel)
+GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o nozzlewatch .
 ```
 
 Pour régénérer les ressources Windows après avoir modifié `icon.ico`, `app.manifest` ou `versioninfo.json` :
 `go install github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest && goversioninfo -64 -o rsrc_windows_amd64.syso versioninfo.json`
 
-Publier une release sur GitHub (onglet Releases) déclenche la compilation automatique : l'exe Windows et les binaires Linux sont ajoutés à la release (`.github/workflows/release.yml`).
+Publier une release sur GitHub (onglet Releases) déclenche la compilation automatique : l'exe Windows, les versions Mac et les binaires Linux sont ajoutés à la release (`.github/workflows/release.yml`).
 
 ## Traductions
 
@@ -117,12 +128,14 @@ Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu La
 - the camera on X1, P2S and H2 (needs [go2rtc](https://github.com/AlexxIT/go2rtc));
 - print history with electricity and filament cost, plus CSV export;
 - Windows tray notifications, optional phone push via ntfy, and an OBS overlay;
-- PIN-protected phone access and a Linux server mode for a NAS or Raspberry Pi.
+- PIN-protected phone access and a Linux server mode for a NAS or Raspberry Pi;
+- a macOS version (Apple Silicon and Intel) that runs in the browser.
 
 The UI is available in English, French, German and Spanish; it follows the Windows language by default and can be changed in Settings. German and Spanish were not reviewed by native speakers yet: corrections are very welcome (edit `i18n.js` and `i18n_tr.go`). To get started:
 
 1. Enable LAN mode on the printer, plus developer mode on recent firmware.
 2. Run `NozzleWatch-Setup.exe` from the Releases (no admin rights needed, camera relay included), or the portable zip. The app is not code-signed: if SmartScreen warns you, click *More info → Run anyway*.
+   On a Mac, unzip `NozzleWatch-macOS-AppleSilicon.zip` (or `-Intel`), run `xattr -dr com.apple.quarantine ~/NozzleWatch` once in Terminal (the app is not signed by Apple), then double-click `Start NozzleWatch.command`. See `README-macOS.txt` in the zip.
 3. Add the printer with its IP, serial number and access code.
 
 It is free and comes with no support: issues are welcome, but replies and fixes are not guaranteed.

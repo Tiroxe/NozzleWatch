@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -117,7 +118,7 @@ func serveWeb(ln net.Listener) {
 		cfgMu.Lock()
 		conf := map[string]any{"theme": cfg.Theme, "obs": cfg.OBSPrinter, "demo": cfg.Demo, "overlays": cfg.Overlays, "ntfy": cfg.Ntfy,
 			"brand": brand, "cam": camAvailable(), "camApi": "http://" + camAPI, "camRtsp": "rtsp://" + camRTSP,
-			"remote": cfg.Remote, "hasPin": cfg.PinHash != "", "atelier": atelierEnabled(), "palette": palette(), "server": serverMode,
+			"remote": cfg.Remote, "hasPin": cfg.PinHash != "", "atelier": atelierEnabled(), "palette": palette(), "server": serverMode, "win": runtime.GOOS == "windows",
 			"watts": cfg.Watts, "kwh_price": cfg.KwhPrice, "kg_price": cfg.KgPrice,
 			"lang": cfg.Lang, "langEff": langOf(cfg.Lang)}
 		list := make([]map[string]any, 0, len(cfg.Printers))

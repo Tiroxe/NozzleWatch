@@ -177,7 +177,7 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
   <label style="margin-top:0">Langue · Language · Sprache · Idioma</label><select id="sLang"><option value="">Automatique</option><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select>
   <label>Couleurs</label><div class="pals" id="sPal"></div>
   <div class="tg"><div>Thème sombre<small>Sinon thème clair. Chaque couleur existe dans les deux.</small></div><div class="sw2" id="sDark"></div></div>
-  <div class="tg"><div>Démarrer avec Windows<small>L'appli se lance en arrière-plan, près de l'horloge.</small></div><div class="sw2" id="sStart"></div></div>
+  <div class="tg" id="sStartRow"><div>Démarrer avec Windows<small>L'appli se lance en arrière-plan, près de l'horloge.</small></div><div class="sw2" id="sStart"></div></div>
   <div class="tg"><div>Mode démo<small>15 imprimantes simulées, pour tester ou présenter l'appli.</small></div><div class="sw2" id="sDemo"></div></div>
   <div id="sRem"></div>
   <label>Coûts (pour l'historique)</label>
@@ -316,10 +316,10 @@ function fillPal(st){
       <div style="background:${l.bg}"><i style="background:${l.accent}"></i><i style="background:${l.gold}"></i><b style="background:${l.surface};border:1px solid ${l.line}"></b></div></div><span>${P[k].name}<small>${P[k].tag}</small></span></button>`; }).join("");
 }
 function fillS(){ if(!S) return; const st = S.settings; fillRem(st); fillPal(st); $("sLang").value = st.lang || "";
-  $("sDark").classList.toggle("on", st.theme !== "light"); $("sStart").classList.toggle("on", st.startup); $("sDemo").classList.toggle("on", st.demo);
+  $("sDark").classList.toggle("on", st.theme !== "light"); $("sStart").classList.toggle("on", st.startup); $("sStartRow").style.display = st.win === false ? "none" : ""; $("sDemo").classList.toggle("on", st.demo);
   $("sObs").innerHTML = S.live.map(s => `<option value="${s.id}" ${st.obs===s.id?"selected":""}>${esc(s.printer)}</option>`).join("") || "<option>—</option>";
   const id = st.obs || S.live[0]?.id || ""; $("sOvl").textContent = `http://127.0.0.1:8765/overlay?id=${id}&theme=${st.theme||"dark"}`;
-  $("sDir").value = st.overlays || ""; $("sNtfy").value = st.ntfy || ""; $("sW").value = st.watts || ""; $("sKwh").value = st.kwh_price || ""; $("sKg").value = st.kg_price || ""; $("sDirA").textContent = st.overlaysDir ? "Écrit dans : " + st.overlaysDir + "\\live.js" : "Aucun dossier overlays trouvé : fichier non écrit.";
+  $("sDir").value = st.overlays || ""; $("sNtfy").value = st.ntfy || ""; $("sW").value = st.watts || ""; $("sKwh").value = st.kwh_price || ""; $("sKg").value = st.kg_price || ""; $("sDirA").textContent = st.overlaysDir ? "Écrit dans : " + st.overlaysDir + (st.win === false ? "/" : "\\") + "live.js" : "Aucun dossier overlays trouvé : fichier non écrit.";
   $("sLog").textContent = (S.log||[]).join("\n"); $("sLog").scrollTop = 1e9; $("ver").innerHTML = `${esc(st.app)} · <span>version ${esc(st.version)}</span> · <a href="https://www.instagram.com/le.petit.print/" target="_blank" rel="noopener" style="color:inherit">${t("par")} Le Petit Print (@le.petit.print)</a>`;
 }
 $("set").onclick = () => { fillS(); $("ovS").classList.add("on"); };
