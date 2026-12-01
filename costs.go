@@ -40,7 +40,7 @@ func registerAtelier(m *http.ServeMux) { registerWebApp(m) }
 //go:embed web/icons
 var webIcons embed.FS
 
-const webManifest = `{"name":"Print Monitor","short_name":"Print Monitor","start_url":"/","scope":"/","display":"standalone",
+const webManifest = `{"name":"NozzleWatch","short_name":"NozzleWatch","start_url":"/","scope":"/","display":"standalone",
 "background_color":"#0f1115","theme_color":"#0f1115","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},
 {"src":"/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/icon-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}`
 

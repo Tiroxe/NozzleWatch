@@ -1,7 +1,7 @@
 # Binaires
 *.exe
-/printmonitor
-/print-monitor*
+/nozzlewatch
+/nozzlewatch*
 /dist/
 go2rtc*
 !go2rtc.yaml.example

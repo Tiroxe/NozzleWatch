@@ -1,4 +1,6 @@
-# Print Monitor
+# NozzleWatch
+
+**Tableau de bord local pour imprimantes Bambu Lab** · *Local dashboard for Bambu Lab printers*
 
 Suivi en direct de toutes tes imprimantes **Bambu Lab** sur ton réseau local : avancement, temps restant, températures, bobines AMS, caméra, historique avec coût de revient, notifications et overlay pour OBS.
 
@@ -30,12 +32,12 @@ Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · In
 
 ## Installation (Windows)
 
-1. Télécharge `PrintMonitor-windows.zip` dans les [Releases](../../releases) et décompresse-le dans un dossier à toi (par ex. `Documents\Print Monitor`). L'appli range ses données à côté de l'exe.
-2. Lance **Print Monitor.exe**. Une icône apparaît près de l'horloge et le tableau de bord s'ouvre sur `http://127.0.0.1:8765`.
+1. Télécharge `NozzleWatch-windows.zip` dans les [Releases](../../releases) et décompresse-le dans un dossier à toi (par ex. `Documents\NozzleWatch`). L'appli range ses données à côté de l'exe.
+2. Lance **NozzleWatch.exe**. Une icône apparaît près de l'horloge et le tableau de bord s'ouvre sur `http://127.0.0.1:8765`.
 3. **Sur l'imprimante** : active le **mode LAN** et note le **code d'accès** (Réglages > Réseau). Sur les firmwares récents, il faut aussi activer le **mode développeur** pour que les applis locales puissent se connecter.
 4. Dans l'appli : **+ Ajouter une imprimante**, puis saisis son adresse IP, son numéro de série et le code d'accès.
 
-**Caméra (facultatif)** : télécharge [go2rtc](https://github.com/AlexxIT/go2rtc/releases) (`go2rtc_win64.zip`) et pose `go2rtc.exe` à côté de Print Monitor. La caméra fonctionne avec les modèles qui diffusent en RTSPS (X1, P2S, H2). Les P1 et A1 utilisent un autre format, qui n'est pas pris en charge pour l'instant.
+**Caméra (facultatif)** : télécharge [go2rtc](https://github.com/AlexxIT/go2rtc/releases) (`go2rtc_win64.zip`) et pose `go2rtc.exe` à côté de NozzleWatch. La caméra fonctionne avec les modèles qui diffusent en RTSPS (X1, P2S, H2). Les P1 et A1 utilisent un autre format, qui n'est pas pris en charge pour l'instant.
 
 **Mise à jour** : dépose le nouvel exe sous le nom `update.exe` dans le dossier de l'appli. Elle se remplace toute seule en quelques secondes, sans perdre tes réglages.
 
@@ -44,9 +46,9 @@ Créé par **[Le Petit Print](https://www.instagram.com/le.petit.print/)** · In
 Sous Linux, l'appli démarre en mode serveur et écoute sur le port `8765` de toutes les interfaces.
 
 ```sh
-mkdir -p ~/print-monitor && cd ~/print-monitor
-# copie ici print-monitor-linux-arm64 (ou -amd64) et scripts/demarrer.sh
-chmod +x print-monitor-linux-* demarrer.sh
+mkdir -p ~/nozzlewatch && cd ~/nozzlewatch
+# copie ici nozzlewatch-linux-arm64 (ou -amd64) et scripts/demarrer.sh
+chmod +x nozzlewatch-linux-* demarrer.sh
 sh demarrer.sh &
 ```
 
@@ -58,7 +60,7 @@ sh demarrer.sh &
 
 ## Overlay OBS
 
-Ajoute une **source navigateur** de 600×160 avec l'adresse indiquée dans ⚙ Réglages, par exemple `http://127.0.0.1:8765/overlay?id=<id>&theme=dark`. Ajoute `&lang=en` ou `&lang=fr` pour forcer la langue de l'overlay. Pour des overlays en fichiers locaux, l'appli écrit aussi `live.js` dans le dossier choisi dans les réglages.
+Ajoute une **source navigateur** de 600×160 avec l'adresse indiquée dans ⚙ Réglages, par exemple `http://127.0.0.1:8765/overlay?id=<id>&theme=dark`. Ajoute `&lang=en` ou `&lang=fr` pour forcer la langue de l'overlay. Pour des overlays en fichiers locaux, l'appli écrit aussi `live.js` dans le dossier choisi dans les réglages : il définit `window.NOZZLEWATCH_LIVE` avec l'état de l'imprimante.
 
 ## Sécurité et vie privée
 
@@ -73,9 +75,9 @@ Avec Go 1.24 ou plus récent, sans aucune dépendance externe :
 
 ```sh
 # Windows (icône et infos de version via rsrc_windows_amd64.syso)
-GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o "Print Monitor.exe" .
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o "NozzleWatch.exe" .
 # Linux / NAS
-GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o print-monitor-linux-arm64 .
+GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o nozzlewatch-linux-arm64 .
 ```
 
 Pour régénérer les ressources Windows après avoir modifié `icon.ico`, `app.manifest` ou `versioninfo.json` :
@@ -95,7 +97,7 @@ Projet personnel, partagé **gratuitement et sans support**. Les signalements de
 
 Licence [Apache 2.0](LICENSE) : tu peux utiliser, modifier et redistribuer ce projet librement, y compris dans un projet commercial.
 
-**Une seule condition importante :** toute copie ou version modifiée que tu distribues doit garder le fichier [NOTICE](NOTICE), qui crédite **Le Petit Print (@le.petit.print)**. Tu dois aussi garder la licence et signaler les fichiers que tu as modifiés. Si tu reprends le projet, merci de le mentionner de façon visible, par exemple « basé sur Print Monitor de Le Petit Print · instagram.com/le.petit.print ».
+**Une seule condition importante :** toute copie ou version modifiée que tu distribues doit garder le fichier [NOTICE](NOTICE), qui crédite **Le Petit Print (@le.petit.print)**. Tu dois aussi garder la licence et signaler les fichiers que tu as modifiés. Si tu reprends le projet, merci de le mentionner de façon visible, par exemple « basé sur NozzleWatch de Le Petit Print · instagram.com/le.petit.print ».
 
 La caméra utilise [go2rtc](https://github.com/AlexxIT/go2rtc) (licence MIT), qui n'est pas inclus dans ce dépôt et se télécharge séparément.
 
@@ -107,7 +109,7 @@ Ce projet indépendant n'est ni affilié à Bambu Lab, ni approuvé par Bambu La
 
 ![Dashboard](docs/dashboard-en.png)
 
-**Print Monitor** by **[Le Petit Print](https://www.instagram.com/le.petit.print/)** (@le.petit.print) is a single-binary, dependency-free dashboard for **Bambu Lab** printers on your LAN, using local MQTT with no cloud and no account. It shows:
+**NozzleWatch** by **[Le Petit Print](https://www.instagram.com/le.petit.print/)** (@le.petit.print) is a single-binary, dependency-free dashboard for **Bambu Lab** printers on your LAN, using local MQTT with no cloud and no account. It shows:
 
 - live progress, ETA, temperatures and AMS spools;
 - the camera on X1, P2S and H2 (needs [go2rtc](https://github.com/AlexxIT/go2rtc));
@@ -123,6 +125,6 @@ The UI is available in English, French, German and Spanish; it follows the Windo
 
 It is free and comes with no support: issues are welcome, but replies and fixes are not guaranteed.
 
-It is licensed under Apache 2.0. You may use, modify and redistribute it, commercially too, as long as you keep the [NOTICE](NOTICE) file crediting **Le Petit Print (@le.petit.print)**, keep the license, and mark the files you changed. A visible "based on Print Monitor by Le Petit Print" is appreciated.
+It is licensed under Apache 2.0. You may use, modify and redistribute it, commercially too, as long as you keep the [NOTICE](NOTICE) file crediting **Le Petit Print (@le.petit.print)**, keep the license, and mark the files you changed. A visible "based on NozzleWatch by Le Petit Print" is appreciated.
 
 It is not affiliated with Bambu Lab.

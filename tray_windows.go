@@ -139,14 +139,14 @@ func copyU16(dst []uint16, s string) {
 }
 
 func loadIcon(data []byte, name string) uintptr {
-	p := filepath.Join(os.TempDir(), "printmonitor-"+name+".ico")
+	p := filepath.Join(os.TempDir(), "nozzlewatch-"+name+".ico")
 	os.WriteFile(p, data, 0644)
 	h, _, _ := pLoadImageW.Call(0, uintptr(unsafe.Pointer(u16(p))), 1 /*IMAGE_ICON*/, 0, 0, 0x10|0x40 /*LR_LOADFROMFILE|LR_DEFAULTSIZE*/)
 	return h
 }
 
 func loadIconSize(data []byte, name string, px int) uintptr {
-	p := filepath.Join(os.TempDir(), "printmonitor-"+name+".ico")
+	p := filepath.Join(os.TempDir(), "nozzlewatch-"+name+".ico")
 	os.WriteFile(p, data, 0644)
 	h, _, _ := pLoadImageW.Call(0, uintptr(unsafe.Pointer(u16(p))), 1, uintptr(px), uintptr(px), 0x10 /*LR_LOADFROMFILE*/)
 	return h
@@ -260,7 +260,7 @@ func TrayRun(menu func() []MenuItem, ready func()) {
 		tray.icon, tray.tip = "app", appName
 	}
 	hinst, _, _ := pGetModuleHandleW.Call(0)
-	cls := u16("PrintMonitorTray")
+	cls := u16("NozzleWatchTray")
 	wc := wndClassEx{LpfnWndProc: syscall.NewCallback(wndProc), HInstance: hinst, LpszClassName: cls}
 	wc.CbSize = uint32(unsafe.Sizeof(wc))
 	pRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))

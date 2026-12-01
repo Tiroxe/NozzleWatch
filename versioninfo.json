@@ -1,6 +1,6 @@
 {
   "FixedFileInfo": {"FileVersion": {"Major": 1, "Minor": 0, "Patch": 0, "Build": 0}, "ProductVersion": {"Major": 1, "Minor": 0, "Patch": 0, "Build": 0}, "FileFlagsMask": "3f", "FileFlags": "00", "FileOS": "040004", "FileType": "01", "FileSubType": "00"},
-  "StringFileInfo": {"FileDescription": "Print Monitor", "FileVersion": "1.0.0", "InternalName": "PrintMonitor", "LegalCopyright": "© 2026 Tiroxe - Le Petit Print (@le.petit.print) · Apache-2.0", "OriginalFilename": "Print Monitor.exe", "ProductName": "Print Monitor", "ProductVersion": "1.0.0"},
+  "StringFileInfo": {"FileDescription": "NozzleWatch", "FileVersion": "1.0.0", "InternalName": "NozzleWatch", "LegalCopyright": "© 2026 Tiroxe - Le Petit Print (@le.petit.print) · Apache-2.0", "OriginalFilename": "NozzleWatch.exe", "ProductName": "NozzleWatch", "ProductVersion": "1.0.0"},
   "VarFileInfo": {"Translation": {"LangID": "040C", "CharsetID": "04B0"}},
   "IconPath": "icon.ico",
   "ManifestPath": "app.manifest"

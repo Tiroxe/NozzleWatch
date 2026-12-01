@@ -17,10 +17,10 @@ jobs:
       - name: Build
         run: |
           mkdir -p dist
-          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o "dist/Print Monitor.exe" .
-          GOOS=linux   GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/print-monitor-linux-amd64 .
-          GOOS=linux   GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/print-monitor-linux-arm64 .
-          cd dist && zip -9 "PrintMonitor-windows.zip" "Print Monitor.exe" && rm "Print Monitor.exe"
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o "dist/NozzleWatch.exe" .
+          GOOS=linux   GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-amd64 .
+          GOOS=linux   GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-arm64 .
+          cd dist && zip -9 "NozzleWatch-windows.zip" "NozzleWatch.exe" && rm "NozzleWatch.exe"
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:

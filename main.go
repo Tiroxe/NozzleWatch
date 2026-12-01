@@ -1,6 +1,6 @@
 package main
 
-// Print Monitor : suivi de plusieurs imprimantes Bambu Lab (réseau local) + fichier pour overlays OBS.
+// NozzleWatch : suivi de plusieurs imprimantes Bambu Lab (réseau local) + fichier pour overlays OBS.
 
 import (
 	_ "embed"
@@ -19,12 +19,12 @@ import (
 // brand : nom de marque optionnel, choisi à la compilation (-ldflags "-X main.brand=...").
 var brand = ""
 
-var appName = "Print Monitor"
+var appName = "NozzleWatch"
 
 const (
 	version = "1.0"
 	addr    = "127.0.0.1:8765"
-	runName = "PrintMonitor"
+	runName = "NozzleWatch"
 )
 
 //go:embed icon.ico
@@ -218,7 +218,7 @@ func writerLoop() {
 			s["printers"] = allSummaries()
 			b, _ := json.Marshal(s)
 			tmp := filepath.Join(d, "live.js.tmp")
-			if os.WriteFile(tmp, []byte("window.TIROXE_LIVE = window.PRINTMONITOR_LIVE = "+string(b)+";\n"), 0644) == nil {
+			if os.WriteFile(tmp, []byte("window.NOZZLEWATCH_LIVE = "+string(b)+";\n"), 0644) == nil {
 				os.Rename(tmp, filepath.Join(d, "live.js"))
 			}
 		}
@@ -259,7 +259,7 @@ func main() {
 	exe, _ := os.Executable()
 	exeDir = filepath.Dir(exe)
 	cfgPath = filepath.Join(exeDir, "config.json")
-	logPath = filepath.Join(exeDir, "printmonitor.log")
+	logPath = filepath.Join(exeDir, "nozzlewatch.log")
 	if st, err := os.Stat(logPath); err == nil && st.Size() > 2<<20 {
 		os.Remove(logPath)
 	}

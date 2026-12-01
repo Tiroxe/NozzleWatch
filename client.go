@@ -113,7 +113,7 @@ func runClient(ln net.Listener, nas string) {
 					obs["printers"] = st
 					if b, err := json.Marshal(obs); err == nil {
 						tmp := filepath.Join(d, "live.js.tmp")
-						if os.WriteFile(tmp, []byte("window.TIROXE_LIVE = window.PRINTMONITOR_LIVE = "+string(b)+";\n"), 0644) == nil {
+						if os.WriteFile(tmp, []byte("window.NOZZLEWATCH_LIVE = "+string(b)+";\n"), 0644) == nil {
 							os.Rename(tmp, filepath.Join(d, "live.js"))
 						}
 					}
