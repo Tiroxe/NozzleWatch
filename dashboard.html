@@ -346,7 +346,7 @@ function renderH(){
     ${st.fil?`<div class="stat" title="Filament à ${fr(st.fil.kg_price,2)} €/kg, ton prix d'achat (réglage « Coûts »). Poids connu pour ${st.fil.known} impression(s) sur ${st.fil.total}."><b>${eurF(st.fil.cost)}</b><span>de filament · ${st.fil.grams>=1000?fr(st.fil.grams/1000,2)+" kg":fr(st.fil.grams,0)+" g"}<br>${st.fil.known<st.fil.total?`poids connu : ${st.fil.known}/${st.fil.total} impr.`:"dont "+eurF(st.fil.cost_month)+" ce mois-ci"}</span></div>`:""}
     ${st.elec?`<div class="stat" title="Calcul : durée × ${fr(st.elec.kw*1000,0)} W × ${fr(st.elec.price,2)} €/kWh (réglage « Coûts »). Les impressions ratées comptent aussi."><b>${eurF(st.elec.cost)}</b><span>d'électricité · ${fr(st.elec.kwh,1)} kWh<br>dont ${eurF(st.elec.cost_month)} ce mois-ci</span></div>`:""}
     <div class="stat"><div class="fbars">${fil.map(([k,v])=>`<div><span style="width:44px">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}px"></i><span>${Math.round(v/3600)} h</span></div>`).join("")||"<span>—</span>"}</div><span>temps par matière</span></div>`;
-  const names = [...new Set(J.map(j=>j.printer))].sort(), cur = $("hPr").value;
+  const names = [...new Set(J.map(j=>j.printer))].sort(), cur = hWant ?? $("hPr").value; hWant = null;
   $("hPr").innerHTML = `<option value="">Toutes les imprimantes</option>` + names.map(n=>`<option value="${esc(n)}" ${n===cur?"selected":""}>${esc(n)}</option>`).join("");
   const rows = J.filter(j => (!$("hPr").value || j.printer===$("hPr").value) && (!$("hRes").value || j.result===$("hRes").value)).slice(0,300);
   $("hRows").innerHTML = rows.map(j => { const d = new Date(j.end*1000), r = RES[j.result]||[j.result,""];
@@ -358,6 +358,8 @@ function renderH(){
   $("hEmpty").hidden = J.length > 0; document.querySelector("table").hidden = J.length === 0;
 }
 $("hPr").onchange = renderH; $("hRes").onchange = renderH;
+let hWant = null; // imprimante à présélectionner dans l'historique (lien « Voir tout »)
+function histFor(name) { hWant = name; if (location.hash) history.replaceState(null,"",location.pathname); show("H"); }
 function show(v){ view = v; $("vP").hidden = v!=="P"; $("vH").hidden = v!=="H"; $("vD").hidden = v!=="D"; document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px"); if (v!=="D") { D = null; $("vD").innerHTML = ""; } $("chips").style.display = v==="P"?"":"none";
   $("tP").classList.toggle("on", v==="P"||v==="D"); $("tH").classList.toggle("on", v==="H"); if (v==="H") loadH(); }
 $("tP").onclick = () => { if (location.hash) history.replaceState(null,"",location.pathname); show("P"); }; $("tH").onclick = () => show("H");
@@ -415,8 +417,8 @@ function renderD(){
     ${li("Éclairage",s.light==="on"?"Allumé":s.light==="off"?"Éteint":s.light)}${li("Wi-Fi",s.wifi)}${li("Adresse IP",s.ip)}${li("N° de série",s.serial)}
     ${li("Erreur",s.print_error)}${li("Alertes HMS",(s.hms||[]).length?s.hms.join(", "):"Aucune")}</div>`;
   $("dH").innerHTML = `<h4>Historique de cette imprimante · ${stats.total} impressions · ${stats.rate} % réussies · ${stats.hours} h${stats.elec?" · "+eurF(stats.elec.cost)+" d'électricité":""}</h4>
-    ${jobs.length?`<table><thead><tr><th>Fin</th><th>Fichier</th><th>Durée</th><th>Filament</th><th>Résultat</th></tr></thead><tbody>${jobs.slice(0,10).map(j=>{const d=new Date(j.end*1000),r=RES[j.result]||[j.result,""];
-      return `<tr><td>${d.toLocaleDateString(pmLocale(),{day:"2-digit",month:"2-digit"})} ${tf(j.end)}</td><td>${esc(clean(j.name)||"—")}</td><td>${dur(j.duration, j)}</td><td>${(j.filaments||[]).map(f=>`<span class="sw" style="background:${f.color||"#888"}"></span>${esc(f.type)}`).join(" ")||"—"}</td><td><span class="badge ${r[1]}" style="cursor:pointer" title="Changer le résultat" onclick="openRes('${j.id}','${esc(clean(j.name)).replace(/'/g,"")}')">${r[0]} ✎</span></td></tr>`}).join("")}</tbody></table>`
+    ${jobs.length?`<table><thead><tr><th>Fin</th><th>Fichier</th><th>Durée</th><th>Filament</th><th>Résultat</th></tr></thead><tbody>${jobs.slice(0,5).map(j=>{const d=new Date(j.end*1000),r=RES[j.result]||[j.result,""];
+      return `<tr><td>${d.toLocaleDateString(pmLocale(),{day:"2-digit",month:"2-digit"})} ${tf(j.end)}</td><td>${esc(clean(j.name)||"—")}</td><td>${dur(j.duration, j)}</td><td>${(j.filaments||[]).map(f=>`<span class="sw" style="background:${f.color||"#888"}"></span>${esc(f.type)}`).join(" ")||"—"}</td><td><span class="badge ${r[1]}" style="cursor:pointer" title="Changer le résultat" onclick="openRes('${j.id}','${esc(clean(j.name)).replace(/'/g,"")}')">${r[0]} ✎</span></td></tr>`}).join("")}</tbody></table>${stats.total>5?`<div style="text-align:right;margin-top:10px"><a href="#" style="color:var(--ac);font-size:13px" onclick="histFor(${esc(JSON.stringify(jobs[0].printer||""))});return false">Voir tout l'historique →</a></div>`:""}`
       :'<div class="idle" style="padding:20px">Pas encore d\'impression enregistrée.</div>'}`;
 }
 addEventListener("popstate", () => { const m = location.hash.match(/^#imp-(.+)/); if (m) openDetail(m[1]); else if (location.hash === "#historique") show("H"); else show("P"); });
