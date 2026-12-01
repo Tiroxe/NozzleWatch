@@ -83,7 +83,7 @@ GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o noz
 Pour régénérer les ressources Windows après avoir modifié `icon.ico`, `app.manifest` ou `versioninfo.json` :
 `go install github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest && goversioninfo -64 -o rsrc_windows_amd64.syso versioninfo.json`
 
-Pousser un tag `v*` déclenche la compilation et la publication automatiques d'une release (`.github/workflows/release.yml`).
+Publier une release sur GitHub (onglet Releases) déclenche la compilation automatique : l'exe Windows et les binaires Linux sont ajoutés à la release (`.github/workflows/release.yml`).
 
 ## Traductions
 
