@@ -7,6 +7,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Ajouter les fichiers Mac à une release existante (ex. v1.0.1). Vide = compiler seulement."
+        required: false
 permissions:
   contents: write
 jobs:
@@ -63,14 +67,15 @@ jobs:
             dist/nozzlewatch-linux-amd64
             dist/nozzlewatch-linux-arm64
 
+  # Fichiers Mac : fabriqués sur Linux (toujours disponible), puis testés sur un vrai Mac en plus.
   macos:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build, test and package
+      - name: Build and package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -85,53 +90,27 @@ jobs:
               | python3 -c 'import json,sys
           a=sys.argv[1]; al={"arm64":("arm64","aarch64"),"amd64":("amd64","x86_64","x64")}[a]
           names=[(x["name"],x["browser_download_url"]) for x in json.load(sys.stdin)["assets"]]
-          print("\n".join(n for n,_ in names), file=sys.stderr)
           m=[u for n,u in names if any(o in n.lower() for o in ("mac","darwin")) and any(x in n.lower() for x in al)]
           print(m[0] if m else "")' "$a")
             [ -n "$url" ] || { echo "::error::no go2rtc build for macOS $a"; exit 1; }
             echo "go2rtc: $url"
-            rm -rf g && mkdir g && curl -fsSL -o g/dl "$url"
-            mkdir g/x
+            rm -rf g && mkdir -p g/x && curl -fsSL -o g/dl "$url"
             if unzip -tq g/dl >/dev/null 2>&1; then unzip -q g/dl -d g/x
             elif tar -tzf g/dl >/dev/null 2>&1; then tar -xzf g/dl -C g/x
             else mv g/dl g/x/go2rtc; fi
             f=$(find g/x -type f -name 'go2rtc*' | head -1)
             [ -n "$f" ] || { echo "::error::go2rtc not found in download"; exit 1; }
             mv "$f" "$d/go2rtc" && rm -rf g
-            file "$d/go2rtc" | grep -q "Mach-O" || { echo "::error::go2rtc is not a Mac program"; file "$d/go2rtc"; exit 1; }
-            chmod +x "$d/nozzlewatch" "$d/go2rtc"
             curl -fsSL -o "$d/go2rtc-LICENSE.txt" https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
             cp LICENSE "$d/LICENSE.txt" && cp NOTICE "$d/NOTICE.txt"
             cp installer/macos/README-macOS.txt "$d/"
-            cp "installer/macos/Start NozzleWatch.command" "$d/" && chmod +x "$d/Start NozzleWatch.command"
+            cp "installer/macos/Start NozzleWatch.command" "$d/"
+            chmod 755 "$d/nozzlewatch" "$d/go2rtc" "$d/Start NozzleWatch.command"
+            chmod 644 "$d"/*.txt
             file "$d/nozzlewatch" "$d/go2rtc"
-            run=""
-            if [ "$a" = "$(uname -m | sed 's/x86_64/amd64/')" ]; then run=" "; elif arch -x86_64 /usr/bin/true 2>/dev/null; then run="arch -x86_64"; fi
-            if [ -n "$run" ]; then
-              # Test sur un vrai Mac, dans une copie (pour ne pas mettre config.json / log dans le zip)
-              rm -rf t && cp -R "$d" t
-              $run t/go2rtc -version
-              # go2rtc avec une config comme celle écrite par l'appli : son API doit répondre
-              printf 'api:\n  listen: "127.0.0.1:1984"\n  origin: "*"\nrtsp:\n  listen: "127.0.0.1:8554"\nwebrtc:\n  listen: ""\nlog:\n  level: warn\nstreams:\n  pm_test: rtspx://bblp:${PM_CODE_TEST}@192.0.2.1:322/streaming/live/1#backchannel=0\n' > t/g.yaml
-              ( cd t && PM_CODE_TEST=12345678 exec $run ./go2rtc -config g.yaml > g.txt 2>&1 ) &
-              gok=0; for i in $(seq 1 15); do sleep 1; curl -sf http://127.0.0.1:1984/api/streams | grep -q pm_test && { gok=1; break; }; done
-              pkill -f "go2rtc -config g.yaml" || true
-              [ "$gok" = 1 ] || { echo "::error::go2rtc API did not answer ($a)"; cat t/g.txt; exit 1; }
-              ( cd t && exec $run ./nozzlewatch --fond > out.txt 2>&1 ) &
-              ok=0; for i in $(seq 1 20); do sleep 1; c=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8765/ || true); [ "$c" = "200" ] && { ok=1; break; }; done
-              [ "$ok" = 1 ] || { echo "::error::dashboard did not answer ($a)"; cat t/out.txt t/nozzlewatch.log || true; exit 1; }
-              curl -s -H "X-PM: 1" http://127.0.0.1:8765/api/state | grep -q '"win":false' || { echo "::error::bad /api/state ($a)"; exit 1; }
-              pkill -INT -f "nozzlewatch --fond"; sleep 3
-              if pgrep -f "nozzlewatch --fond" >/dev/null; then echo "::error::did not stop on Ctrl+C ($a)"; exit 1; fi
-              grep -q "Stopped\|Arrêt" t/nozzlewatch.log || { echo "::error::no clean stop in log ($a)"; cat t/nozzlewatch.log; exit 1; }
-              cat t/nozzlewatch.log
-              rm -rf t
-              echo "macOS $a: launch test OK"
-            else
-              echo "::warning::no way to run $a on this runner, launch test skipped"
-            fi
-            (cd build && zip -r -y -q "../dist/NozzleWatch-macOS-$n.zip" NozzleWatch)
-            unzip -l "dist/NozzleWatch-macOS-$n.zip"
+            for b in nozzlewatch go2rtc; do file "$d/$b" | grep -q "Mach-O" || { echo "::error::$b is not a Mac program ($a)"; exit 1; }; done
+            (cd build && zip -r -X -q "../dist/NozzleWatch-macOS-$n.zip" NozzleWatch)
+            zipinfo "dist/NozzleWatch-macOS-$n.zip"
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -143,3 +122,44 @@ jobs:
           files: |
             dist/NozzleWatch-macOS-AppleSilicon.zip
             dist/NozzleWatch-macOS-Intel.zip
+      - name: Add to an existing release
+        if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" dist/NozzleWatch-macOS-AppleSilicon.zip dist/NozzleWatch-macOS-Intel.zip --clobber -R "$GITHUB_REPOSITORY"
+
+  # Vérification sur un vrai Mac. Si GitHub n'a pas de Mac libre, la publication n'est pas bloquée.
+  macos-test:
+    needs: macos
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nozzlewatch-macos
+      - name: Launch test
+        run: |
+          set -euo pipefail
+          for n in AppleSilicon Intel; do
+            case $n in AppleSilicon) a=arm64 ;; Intel) a=x86_64 ;; esac
+            if [ "$(uname -m)" = "$a" ]; then run=" "; elif arch -x86_64 /usr/bin/true 2>/dev/null; then run="arch -x86_64"; else echo "::warning::cannot run $n here"; continue; fi
+            rm -rf t && mkdir t && unzip -q "NozzleWatch-macOS-$n.zip" -d t && cd t/NozzleWatch
+            [ -x nozzlewatch ] && [ -x go2rtc ] && [ -x "Start NozzleWatch.command" ] || { echo "::error::permissions lost in zip ($n)"; exit 1; }
+            $run ./go2rtc -version
+            printf 'api:\n  listen: "127.0.0.1:1984"\n  origin: "*"\nrtsp:\n  listen: "127.0.0.1:8554"\nwebrtc:\n  listen: ""\nlog:\n  level: warn\nstreams:\n  pm_test: rtspx://bblp:${PM_CODE_TEST}@192.0.2.1:322/streaming/live/1#backchannel=0\n' > g.yaml
+            ( PM_CODE_TEST=12345678 exec $run ./go2rtc -config g.yaml > g.txt 2>&1 ) &
+            gok=0; for i in $(seq 1 15); do sleep 1; curl -sf http://127.0.0.1:1984/api/streams | grep -q pm_test && { gok=1; break; }; done
+            pkill -f "go2rtc -config g.yaml" || true
+            [ "$gok" = 1 ] || { echo "::error::go2rtc API did not answer ($n)"; cat g.txt; exit 1; }
+            ( exec $run ./nozzlewatch --fond > out.txt 2>&1 ) &
+            ok=0; for i in $(seq 1 20); do sleep 1; c=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8765/ || true); [ "$c" = "200" ] && { ok=1; break; }; done
+            [ "$ok" = 1 ] || { echo "::error::dashboard did not answer ($n)"; cat out.txt nozzlewatch.log || true; exit 1; }
+            curl -s -H "X-PM: 1" http://127.0.0.1:8765/api/state | grep -q '"win":false' || { echo "::error::bad /api/state ($n)"; exit 1; }
+            pkill -INT -f "nozzlewatch --fond"; sleep 3
+            if pgrep -f "nozzlewatch --fond" >/dev/null; then echo "::error::did not stop on Ctrl+C ($n)"; exit 1; fi
+            grep -q "Stopped\|Arrêt" nozzlewatch.log || { echo "::error::no clean stop in log ($n)"; cat nozzlewatch.log; exit 1; }
+            cat nozzlewatch.log
+            cd ../.. && rm -rf t
+            echo "macOS $n: launch test OK"
+          done
