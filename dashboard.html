@@ -25,7 +25,7 @@ body{background:var(--bg);color:var(--tx);font:14px/1.45 var(--ff,"Segoe UI",sys
 .modal.wide{width:min(900px,100%)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.stat span{color:var(--mu);font-size:12px}
-.hbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.hbar select{width:auto}
+.hbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.hbar select{width:auto}.hnav{display:inline-flex;align-items:center;gap:6px}.hnav b{min-width:150px;text-align:center;font-size:14px}.hnav .ic{padding:6px 11px}.hnav .ic:disabled{opacity:.35;cursor:default}
 table{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--bd);border-radius:12px;overflow:hidden;font-size:13px}
 th{text-align:left;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--mu);background:var(--sf2);padding:9px 12px}
 td{padding:9px 12px;border-top:1px solid var(--bd);font-variant-numeric:tabular-nums}td .sw{display:inline-block;vertical-align:-2px;margin-right:3px}
@@ -117,6 +117,7 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
 .log{font:11.5px/1.5 Consolas,monospace;color:var(--mu);background:var(--sf2);border-radius:8px;padding:10px;max-height:200px;overflow:auto;white-space:pre-wrap;margin-top:6px}
 .demo{background:color-mix(in srgb,var(--wa) 15%,transparent);color:var(--wa);padding:8px 24px;font-size:13px;font-weight:600}
 .secret{-webkit-text-security:disc;text-security:disc}
+.fbars span{white-space:nowrap}
 </style></head><body>
 <header>
   <div class="brand"><i><svg width="18" height="18" viewBox="0 0 32 32" fill="#fff"><path d="M9 3h14l-4 9h-6z"/><rect x="6" y="16" width="20" height="3.5" rx="1.5"/><rect x="5" y="21.5" width="22" height="3.5" rx="1.5"/><rect x="4" y="27" width="24" height="3.5" rx="1.5"/></svg></i><span><span id="app">NozzleWatch</span><small id="appsub" hidden></small></span></div>
@@ -130,8 +131,8 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
 <div class="demo" id="demob" hidden>Mode démo : 15 imprimantes simulées. Désactive-le dans les Réglages pour voir tes vraies imprimantes.</div>
 <main id="vH" hidden>
   <div class="stats" id="hStats"></div>
-  <div class="hbar"><select id="hPr"></select><select id="hRes"><option value="">Tous les résultats</option><option value="ok">Réussies</option><option value="failed">Échouées</option><option value="cancelled">Annulées</option></select>
-  <div class="sp"></div><a href="/history.csv"><button>⬇ Exporter (Excel)</button></a></div>
+  <div class="hbar"><select id="hPer"><option value="all">Tout</option><option value="year">Par année</option><option value="month">Par mois</option><option value="week">Par semaine</option><option value="day">Par jour</option></select><span id="hNav" class="hnav" hidden><button class="ic" id="hPrev" title="Période précédente">‹</button><b id="hLab"></b><button class="ic" id="hNext" title="Période suivante">›</button></span><select id="hPr"></select><select id="hRes"><option value="">Tous les résultats</option><option value="ok">Réussies</option><option value="failed">Échouées</option><option value="cancelled">Annulées</option></select>
+  <div class="sp"></div><a id="hCsv" href="/history.csv"><button>⬇ Exporter (Excel)</button></a></div>
   <table><thead><tr><th>Fin</th><th>Imprimante</th><th>Fichier</th><th>Durée</th><th>Filament</th><th id="hElecH">Coût de revient</th><th>Résultat</th></tr></thead><tbody id="hRows"></tbody></table>
   <div class="empty" id="hEmpty" hidden><h2>Pas encore d'historique</h2><p>Chaque impression terminée, échouée ou annulée s'ajoute ici automatiquement.</p></div>
 </main>
@@ -339,25 +340,61 @@ const dur0 = s => s>=3600 ? `${Math.floor(s/3600)} h ${pad(Math.floor(s%3600/60)
 const dur = (s, j) => j && j.source === "bambu" && !s ? "—" : j && j.source === "bambu" ? `<span title="Durée estimée par Bambu Studio (importée de l'historique Bambu)">${dur0(s)}</span>` : j && j.partial ? `<span title="Estimée : l'appli n'a pas vu tout le déroulé de l'impression (lancée en cours de route ou fermée pendant l'impression)">≈ ${dur0(s)}</span>` : dur0(s);
 async function loadH(){ try { H2 = await (await fetch("/api/history",{cache:"no-store"})).json(); renderH(); } catch(e) {} }
 function renderH(){
-  if(!H2) return; const st = H2.stats, J = H2.jobs;
-  const fil = Object.entries(st.by_filament||{}).sort((a,b)=>b[1]-a[1]).slice(0,4), mx = fil[0]?.[1]||1;
-  $("hStats").innerHTML = `<div class="stat"><b>${st.total}</b><span>impressions</span></div><div class="stat"><b>${st.rate} %</b><span>réussies (${st.ok})</span></div>
-    <div class="stat"><b>${st.hours} h</b><span>d'impression réussie</span></div><div class="stat"><b>${st.month}</b><span>ce mois-ci</span></div>
-    ${st.fil?`<div class="stat" title="Filament à ${fr(st.fil.kg_price,2)} €/kg, ton prix d'achat (réglage « Coûts »). Poids connu pour ${st.fil.known} impression(s) sur ${st.fil.total}."><b>${eurF(st.fil.cost)}</b><span>de filament · ${st.fil.grams>=1000?fr(st.fil.grams/1000,2)+" kg":fr(st.fil.grams,0)+" g"}<br>${st.fil.known<st.fil.total?`poids connu : ${st.fil.known}/${st.fil.total} impr.`:"dont "+eurF(st.fil.cost_month)+" ce mois-ci"}</span></div>`:""}
-    ${st.elec?`<div class="stat" title="Calcul : durée × ${fr(st.elec.kw*1000,0)} W × ${fr(st.elec.price,2)} €/kWh (réglage « Coûts »). Les impressions ratées comptent aussi."><b>${eurF(st.elec.cost)}</b><span>d'électricité · ${fr(st.elec.kwh,1)} kWh<br>dont ${eurF(st.elec.cost_month)} ce mois-ci</span></div>`:""}
-    <div class="stat"><div class="fbars">${fil.map(([k,v])=>`<div><span style="width:44px">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}px"></i><span>${Math.round(v/3600)} h</span></div>`).join("")||"<span>—</span>"}</div><span>temps par matière</span></div>`;
+  if(!H2) return; const st0 = H2.stats, J = H2.jobs;
   const names = [...new Set(J.map(j=>j.printer))].sort(), cur = hWant ?? $("hPr").value; hWant = null;
   $("hPr").innerHTML = `<option value="">Toutes les imprimantes</option>` + names.map(n=>`<option value="${esc(n)}" ${n===cur?"selected":""}>${esc(n)}</option>`).join("");
-  const rows = J.filter(j => (!$("hPr").value || j.printer===$("hPr").value) && (!$("hRes").value || j.result===$("hRes").value)).slice(0,300);
+  const pr = $("hPr").value, rg = perRange(), all = hPer === "all";
+  $("hNav").hidden = all; if (!all) { $("hLab").textContent = perLabel(); $("hNext").disabled = rg[1]*1000 > Date.now(); }
+  $("hCsv").href = "/history.csv" + (pr||rg ? "?" + new URLSearchParams(Object.assign({}, pr?{printer:pr}:{}, rg?{from:rg[0],to:rg[1]}:{})) : "");
+  const sel = J.filter(j => (!pr || j.printer===pr) && (!rg || (j.end>=rg[0] && j.end<rg[1])));
+  // statistiques de la sélection (imprimante + période)
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0,0,0,0); const inM = j => j.end*1000 >= m0.getTime();
+  let ok=0, okT=0, month=0, kwh=0, ec=0, ecm=0, g=0, fc=0, fcm=0, known=0; const byF = {};
+  for (const j of sel) { if (j.result==="ok") { ok++; okT += j.duration; } if (inM(j)) month++;
+    if ((j.filaments||[]).length) byF[j.filaments[0].type] = (byF[j.filaments[0].type]||0) + j.duration;
+    kwh += j.kwh||0; ec += j.cost||0; if (inM(j)) ecm += j.cost||0;
+    if (j.grams) { known++; g += j.grams; fc += j.fil_cost||0; if (inM(j)) fcm += j.fil_cost||0; } }
+  const st = {total: sel.length, ok, rate: sel.length ? Math.floor(ok*100/sel.length) : 0, hours: Math.floor(okT/3600), month, by_filament: byF,
+    elec: st0.elec ? Object.assign({}, st0.elec, {kwh, cost: ec, cost_month: ecm}) : null,
+    fil: st0.fil ? Object.assign({}, st0.fil, {grams: g, cost: fc, cost_month: fcm, known, total: sel.length}) : null};
+  const fil = Object.entries(st.by_filament||{}).sort((a,b)=>b[1]-a[1]).slice(0,4), mx = fil[0]?.[1]||1;
+  const tot = (st.elec?st.elec.cost:0) + (st.fil?st.fil.cost:0);
+  $("hStats").innerHTML = `<div class="stat"><b>${st.total}</b><span>impressions</span></div><div class="stat"><b>${st.rate} %</b><span>réussies (${st.ok})</span></div>
+    <div class="stat"><b>${st.hours} h</b><span>d'impression réussie</span></div>${all ? `<div class="stat"><b>${st.month}</b><span>ce mois-ci</span></div>` : (st.elec||st.fil) && st.total ? `<div class="stat"><b>${eurF(tot)}</b><span>coût de la période<br>${eurF(tot/st.total)} par impression</span></div>` : ""}
+    ${st.fil?`<div class="stat" title="Filament à ${fr(st.fil.kg_price,2)} €/kg, ton prix d'achat (réglage « Coûts »). Poids connu pour ${st.fil.known} impression(s) sur ${st.fil.total}."><b>${eurF(st.fil.cost)}</b><span>de filament · ${st.fil.grams>=1000?fr(st.fil.grams/1000,2)+" kg":fr(st.fil.grams,0)+" g"}${st.fil.known<st.fil.total?`<br>poids connu : ${st.fil.known}/${st.fil.total} impr.`:all?"<br>dont "+eurF(st.fil.cost_month)+" ce mois-ci":""}</span></div>`:""}
+    ${st.elec?`<div class="stat" title="Calcul : durée × ${fr(st.elec.kw*1000,0)} W × ${fr(st.elec.price,2)} €/kWh (réglage « Coûts »). Les impressions ratées comptent aussi."><b>${eurF(st.elec.cost)}</b><span>d'électricité · ${fr(st.elec.kwh,1)} kWh${all?`<br>dont ${eurF(st.elec.cost_month)} ce mois-ci`:""}</span></div>`:""}
+    <div class="stat"><div class="fbars">${fil.map(([k,v])=>`<div><span style="width:44px">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}px"></i><span>${Math.round(v/3600)} h</span></div>`).join("")||"<span>—</span>"}</div><span>temps par matière</span></div>`;
+  const rows = sel.filter(j => !$("hRes").value || j.result===$("hRes").value).slice(0,300);
   $("hRows").innerHTML = rows.map(j => { const d = new Date(j.end*1000), r = RES[j.result]||[j.result,""];
     return `<tr><td>${d.toLocaleDateString(pmLocale(),{day:"2-digit",month:"2-digit"})} ${d.toTimeString().slice(0,5)}</td><td>${esc(j.printer)}</td><td>${esc(clean(j.name)||"—")}</td><td>${dur(j.duration, j)}</td>
     <td>${(j.filaments||[]).map(f=>`<span class="sw" style="background:${f.color||"#888"}"></span>${esc(f.type)}`).join(" ")||"—"}${j.grams?` <span style="color:var(--mu)" title="${GSRC[j.grams_src]||""}">· ${fr(j.grams,0)} g${j.grams_src==="ams"?" ≈":""}</span>`:""}</td>
     ${st.elec||st.fil?`<td title="Filament ${j.grams?eurF(j.fil_cost):"inconnu"} + électricité ${eurF(j.cost)}">${j.kwh||j.fil_cost?`<b>${eurF((j.fil_cost||0)+(j.cost||0))}</b>${j.grams?"":` <span style="color:var(--mu);font-size:11px;cursor:pointer" onclick="openRes('${j.id}','${esc(clean(j.name)).replace(/'/g,"")}')">+ filament ?</span>`}<br><span style="color:var(--mu);font-size:11px">${j.grams?"fil. "+eurF(j.fil_cost)+" · ":""}élec. ${eurF(j.cost)}</span>`:"—"}</td>`:""}
     <td><span class="badge ${r[1]}" style="cursor:pointer" title="Changer le résultat" onclick="openRes('${j.id}','${esc(clean(j.name)).replace(/'/g,"")}')">${r[0]}${j.result!=="ok"&&j.source!=="bambu"?" · "+j.percent+" %":""} ✎</span>${j.linked&&j.linked!=="-"?` <span class="badge">${esc(j.linked)}</span>`:""}</td></tr>`; }).join("");
   $("hElecH").hidden = !st.elec && !st.fil;
+  if (J.length && !rows.length) $("hRows").innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--mu);padding:24px">Aucune impression sur cette période.</td></tr>`;
   $("hEmpty").hidden = J.length > 0; document.querySelector("table").hidden = J.length === 0;
 }
 $("hPr").onchange = renderH; $("hRes").onchange = renderH;
+// Classement par période : Tout / année / mois / semaine (lundi → dimanche) / jour, avec ‹ › pour naviguer.
+let hPer = "all", hRef = new Date();
+function perRange() { const d = hRef, Y = d.getFullYear(), M = d.getMonth(), D = d.getDate(); let a, b;
+  if (hPer === "year") { a = new Date(Y,0,1); b = new Date(Y+1,0,1); }
+  else if (hPer === "month") { a = new Date(Y,M,1); b = new Date(Y,M+1,1); }
+  else if (hPer === "week") { const k = (d.getDay()+6)%7; a = new Date(Y,M,D-k); b = new Date(Y,M,D-k+7); }
+  else if (hPer === "day") { a = new Date(Y,M,D); b = new Date(Y,M,D+1); }
+  else return null;
+  return [a.getTime()/1000, b.getTime()/1000]; }
+function perLabel() { const r = perRange(), a = new Date(r[0]*1000), L = pmLocale(), up = t => t.charAt(0).toUpperCase() + t.slice(1);
+  if (hPer === "year") return String(a.getFullYear());
+  if (hPer === "month") return up(a.toLocaleDateString(L,{month:"long",year:"numeric"}));
+  if (hPer === "week") { const e = new Date(r[1]*1000 - 864e5); return a.toLocaleDateString(L,{day:"numeric",month:"short"}) + " – " + e.toLocaleDateString(L,{day:"numeric",month:"short",year:"numeric"}); }
+  return up(a.toLocaleDateString(L,{weekday:"long",day:"numeric",month:"long",year:"numeric"})); }
+function perStep(n) { const d = new Date(hRef);
+  if (hPer === "year") d.setFullYear(d.getFullYear()+n); else if (hPer === "month") { d.setDate(1); d.setMonth(d.getMonth()+n); }
+  else if (hPer === "week") d.setDate(d.getDate()+7*n); else d.setDate(d.getDate()+n);
+  hRef = d; renderH(); }
+$("hPer").onchange = e => { hPer = e.target.value; hRef = new Date(); renderH(); };
+$("hPrev").onclick = () => perStep(-1); $("hNext").onclick = () => perStep(1);
 let hWant = null; // imprimante à présélectionner dans l'historique (lien « Voir tout »)
 function histFor(name) { hWant = name; if (location.hash) history.replaceState(null,"",location.pathname); show("H"); }
 function show(v){ view = v; $("vP").hidden = v!=="P"; $("vH").hidden = v!=="H"; $("vD").hidden = v!=="D"; document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px"); if (v!=="D") { D = null; $("vD").innerHTML = ""; } $("chips").style.display = v==="P"?"":"none";

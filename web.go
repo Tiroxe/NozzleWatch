@@ -397,7 +397,7 @@ func serveWeb(ln net.Listener) {
 		w.Write([]byte("\ufeff"))
 		cw.Write([]string{T("Fin", "End"), T("Début", "Start"), T("Imprimante", "Printer"), T("Fichier", "File"), T("Durée (min)", "Duration (min)"), T("Résultat", "Result"), T("Progression %", "Progress %"), T("Couches", "Layers"), T("Filaments", "Filaments"), T("Électricité (kWh)", "Electricity (kWh)"), T("Coût électricité (€)", "Electricity cost (€)"), T("Filament (g)", "Filament (g)"), T("Coût filament (€)", "Filament cost (€)"), T("Coût de revient (€)", "Total cost (€)")})
 		res := map[string]string{"ok": T("Réussie", "Success"), "failed": T("Échouée", "Failed"), "cancelled": T("Annulée", "Cancelled")}
-		for _, j := range withElec(historyList()) {
+		for _, j := range withElec(filterJobs(historyList(), r)) {
 			var fs []string
 			for _, f := range j.Filaments {
 				fs = append(fs, f.Type+" "+f.Color)
@@ -438,4 +438,22 @@ func isLocal(r *http.Request) bool {
 	}
 	a, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
 	return ok && strings.HasSuffix(a.String(), ":8765")
+}
+
+// filterJobs : impressions d'une imprimante (?printer=) et/ou d'une période (?from=&to=, secondes Unix).
+func filterJobs(list []Job, r *http.Request) []Job {
+	q := r.URL.Query()
+	pr := q.Get("printer")
+	from, _ := strconv.ParseInt(q.Get("from"), 10, 64)
+	to, _ := strconv.ParseInt(q.Get("to"), 10, 64)
+	if pr == "" && from == 0 && to == 0 {
+		return list
+	}
+	out := make([]Job, 0, len(list))
+	for _, j := range list {
+		if (pr == "" || j.Printer == pr) && (from == 0 || j.End >= from) && (to == 0 || j.End < to) {
+			out = append(out, j)
+		}
+	}
+	return out
 }

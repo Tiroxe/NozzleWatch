@@ -52,6 +52,9 @@
       "Estimated: the app did not see the whole print (started mid-print or closed during the print)",
     "relevé des bobines AMS (précision ±10 g par bobine)": "AMS spool readings (±10 g per spool)",
     "pièce du catalogue": "catalogue part", "saisi à la main": "entered by hand",
+    "Tout": "All", "Par année": "By year", "Par mois": "By month", "Par semaine": "By week", "Par jour": "By day",
+    "Période précédente": "Previous period", "Période suivante": "Next period", "coût de la période": "cost of the period",
+    "Aucune impression sur cette période.": "No print in this period.",
     // Modifier l'impression
     "Modifier l'impression": "Edit print", "Filament utilisé (grammes)": "Filament used (grams)", "Poids donné par Bambu Studio": "Weight given by Bambu Studio",
     "Le poids est indiqué par Bambu Studio après le découpage (« Filament »), ou dans l'historique de Bambu Handy.":
@@ -134,6 +137,14 @@
   // German and Spanish: translated from the English text. Native-speaker fixes welcome!
   const OTHER = {
     de: {
+      "No print in this period.": "Keine Drucke in diesem Zeitraum.",
+      "cost of the period": "Kosten des Zeitraums",
+      "Next period": "Nächster Zeitraum",
+      "Previous period": "Vorheriger Zeitraum",
+      "By day": "Nach Tag",
+      "By week": "Nach Woche",
+      "By month": "Nach Monat",
+      "By year": "Nach Jahr",
       "Printers": "Drucker",
       "History": "Verlauf",
       "Settings": "Einstellungen",
@@ -457,6 +468,14 @@
       "Total cost (€)": "Gesamtkosten (€)",
     },
     es: {
+      "No print in this period.": "Ninguna impresión en este periodo.",
+      "cost of the period": "coste del periodo",
+      "Next period": "Periodo siguiente",
+      "Previous period": "Periodo anterior",
+      "By day": "Por día",
+      "By week": "Por semana",
+      "By month": "Por mes",
+      "By year": "Por año",
       "Printers": "Impresoras",
       "History": "Historial",
       "Settings": "Ajustes",
@@ -782,6 +801,7 @@
   };
   // Motifs (textes avec des nombres ou des noms) : [motif, anglais, allemand, espagnol]
   const RX = [
+    [/^(.+) par impression$/, "$1 per print", "$1 pro Druck", "$1 por impresión"],
     [/^version (.+)$/, "version $1", "Version $1", "versión $1"],
     [/^(\d+) % restant$/, "$1 % left", "$1 % übrig", "$1 % restante"],
     [/^1 impressions$/, "1 print", "1 Druck", "1 impresión"],
