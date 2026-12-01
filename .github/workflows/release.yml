@@ -71,6 +71,8 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Build, test and package
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -78,10 +80,21 @@ jobs:
             case $a in arm64) n=AppleSilicon ;; amd64) n=Intel ;; esac
             rm -rf build && d="build/NozzleWatch" && mkdir -p "$d"
             GOOS=darwin GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$d/nozzlewatch" .
-            curl -fsSL -o g.zip "https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_mac_$a.zip"
-            rm -rf g && unzip -q g.zip -d g
-            f=$(find g -type f -name 'go2rtc*' | head -1); [ -n "$f" ] && mv "$f" "$d/go2rtc"
-            rm -rf g g.zip
+            # go2rtc pour Mac : on cherche le bon fichier dans la dernière release (son nom a déjà changé)
+            url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/AlexxIT/go2rtc/releases/latest \
+              | python3 -c 'import json,sys
+          a=sys.argv[1]; al={"arm64":("arm64","aarch64"),"amd64":("amd64","x86_64","x64")}[a]
+          names=[(x["name"],x["browser_download_url"]) for x in json.load(sys.stdin)["assets"]]
+          print("\n".join(n for n,_ in names), file=sys.stderr)
+          m=[u for n,u in names if any(o in n.lower() for o in ("mac","darwin")) and any(x in n.lower() for x in al)]
+          print(m[0] if m else "")' "$a")
+            [ -n "$url" ] || { echo "::error::no go2rtc build for macOS $a"; exit 1; }
+            echo "go2rtc: $url"
+            rm -rf g && mkdir g && curl -fsSL -o g/dl "$url"
+            if unzip -tq g/dl >/dev/null 2>&1; then unzip -q g/dl -d g/x; else mkdir g/x && mv g/dl g/x/go2rtc; fi
+            f=$(find g/x -type f -name 'go2rtc*' | head -1)
+            [ -n "$f" ] || { echo "::error::go2rtc not found in download"; exit 1; }
+            mv "$f" "$d/go2rtc" && rm -rf g
             chmod +x "$d/nozzlewatch" "$d/go2rtc"
             curl -fsSL -o "$d/go2rtc-LICENSE.txt" https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
             cp LICENSE "$d/LICENSE.txt" && cp NOTICE "$d/NOTICE.txt"
