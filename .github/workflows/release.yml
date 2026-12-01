@@ -33,7 +33,10 @@ jobs:
       - name: go2rtc (caméra / camera, MIT)
         run: |
           curl -fsSL -o go2rtc.zip https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_win64.zip
-          7z e -y go2rtc.zip go2rtc.exe -odist
+          7z l go2rtc.zip
+          7z e -y -r go2rtc.zip "go2rtc*.exe" -odist
+          [ -f dist/go2rtc.exe ] || mv dist/go2rtc*.exe dist/go2rtc.exe
+          ls -la dist
           curl -fsSL -o dist/go2rtc-LICENSE.txt https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
       - name: Installer (Inno Setup)
         run: |
