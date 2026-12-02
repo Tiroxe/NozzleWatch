@@ -45,6 +45,8 @@ type Printer struct {
 	demo      *demoSim
 	job       *Job
 	soonFor   string       // impression pour laquelle « plus que 10 min » a déjà été envoyé
+	out       net.Conn     // connexion en cours, pour envoyer une commande (lumière)
+	wmu       sync.Mutex   // une seule écriture à la fois sur la connexion
 	samples   [][4]float64 // historique des températures : [unix, buse, plateau, chambre], 1 point / 10 s, 30 min
 }
 
@@ -324,16 +326,20 @@ func (p *Printer) session(ctx context.Context, onChange func(*Printer)) error {
 	req, _ := json.Marshal(map[string]any{"pushing": map[string]string{"sequence_id": "1", "command": "pushall"}})
 	conn.Write(packet(0x30, append(mstr("device/"+c.Serial+"/request"), req...)))
 	p.mu.Lock()
-	p.connected, p.lastErr = true, ""
+	p.connected, p.lastErr, p.out = true, "", conn
 	p.mu.Unlock()
+	defer func() { p.mu.Lock(); p.out = nil; p.mu.Unlock() }()
 	logf(T("[%s] connectée (%s)", "[%s] connected (%s)"), c.Name, c.IP)
 	onChange(p)
 	lastPing, lastRx, began, dumped := time.Now(), time.Now(), time.Now(), false
 	for {
 		if time.Since(lastPing) > 15*time.Second {
+			p.wmu.Lock()
 			conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-			if _, err := conn.Write([]byte{0xC0, 0}); err != nil {
-				return fmt.Errorf(T("envoi impossible : %w", "send failed: %w"), err)
+			_, perr := conn.Write([]byte{0xC0, 0})
+			p.wmu.Unlock()
+			if perr != nil {
+				return fmt.Errorf(T("envoi impossible : %w", "send failed: %w"), perr)
 			}
 			lastPing = time.Now()
 		}

@@ -3,8 +3,11 @@
 :root{--sf:rgba(23,26,32,.88);--tx:#e8eaed;--mu:#9aa3b2;--ac:#4f8cff;--bd:rgba(255,255,255,.08)}
 .light{--sf:rgba(255,255,255,.92);--tx:#15181d;--mu:#6b7280;--ac:#2563eb;--bd:rgba(0,0,0,.08)}
 *{margin:0;padding:0;box-sizing:border-box}html,body{background:transparent;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
-.w{position:absolute;left:10px;top:10px;width:580px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px 20px;color:var(--tx);
-  backdrop-filter:blur(8px);transition:opacity .4s}
+.w{position:absolute;left:10px;top:10px;width:580px;color:var(--tx);transition:opacity .4s}
+.cam{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px 14px 0 0;overflow:hidden}
+.cam iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px 20px;backdrop-filter:blur(8px)}
+.w.hascam .card{border-radius:0 0 14px 14px;border-top:0}
 .h{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mu);font-weight:600}
 .h i{width:9px;height:9px;border-radius:50%;background:var(--ac);animation:b 1.6s infinite}@keyframes b{50%{opacity:.3}}
 .h .s{margin-left:auto}
@@ -13,17 +16,25 @@
 .bar{flex:1;height:10px;border-radius:6px;background:var(--bd);overflow:hidden}.bar b{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .8s}
 .p{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .k{display:flex;gap:22px;margin-top:10px;font-size:13px;color:var(--mu)}.k b{color:var(--tx);font-variant-numeric:tabular-nums}
+.k.off{display:none}
 </style></head><body><div class="w" id="w" style="opacity:0">
+<div class="cam" id="camw" hidden><iframe id="cam" allow="autoplay"></iframe></div>
+<div class="card">
 <div class="h"><i></i><span id="pn"></span><span class="s" id="st"></span></div>
 <div class="f" id="f"></div><div class="r"><div class="bar"><b id="bar"></b></div><div class="p" id="p"></div></div>
-<div class="k"><span>Couche <b id="l"></b></span><span>Reste <b id="rm"></b></span><span>Buse <b id="nz"></b></span><span>Plateau <b id="bd"></b></span></div></div>
+<div class="k" id="k"><span>Couche <b id="l"></b></span><span>Reste <b id="rm"></b></span><span id="kt1">Buse <b id="nz"></b></span><span id="kt2">Plateau <b id="bd"></b></span></div>
+</div></div>
 <script>
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), pad = n => String(n).padStart(2,"0");
 if (q.get("theme")==="light") document.body.className = q.get("theme");
-let base = null;
+const showCam = q.get("cam")==="1", showTemps = q.get("temps")!=="0", showMeta = q.get("meta")!=="0";
+if (!showMeta) $("k").classList.add("off");
+if (!showTemps) { $("kt1").style.display = "none"; $("kt2").style.display = "none"; }
+let base = null, camSet = false;
 async function up(){ let s; try { s = await (await fetch("/status" + (q.get("id") ? "?id=" + encodeURIComponent(q.get("id")) : ""), {cache:"no-store"})).json(); } catch(e) { return; }
   const act = s.ok && ["RUNNING","PAUSE","PREPARE","FINISH"].includes(s.state);
   $("w").style.opacity = act ? 1 : 0; if (!act) return;
+  if (showCam && !camSet && s.id != null){ $("cam").src = `/cam/stream.html?src=pm_${s.id}&mode=mse`; $("camw").hidden = false; $("w").classList.add("hascam"); camSet = true; }
   const pct = s.state === "FINISH" ? 100 : (s.percent || 0);
   $("pn").textContent = s.printer || ""; $("st").textContent = {RUNNING:"En impression",PAUSE:"En pause",PREPARE:"Préparation",FINISH:"Terminée ✓"}[s.state];
   $("f").textContent = (s.name || "Impression").replace(/[_\-.]+/g," ");

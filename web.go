@@ -140,6 +140,42 @@ func serveWeb(ln net.Listener) {
 		conf["local"] = isLocal(r)
 		writeJSON(w, map[string]any{"live": allSummaries(), "printers": list, "settings": conf, "log": lines})
 	})
+	m.HandleFunc("/api/discover", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+		writeJSON(w, map[string]any{"printers": discoverList()})
+	})
+	m.HandleFunc("/api/light", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+		var in struct {
+			ID string
+			On bool
+		}
+		if decodeJSON(r, &in) != nil {
+			http.Error(w, "données invalides", 400)
+			return
+		}
+		pmu.Lock()
+		var pr *Printer
+		for _, p := range printers {
+			if p.Cfg.ID == in.ID {
+				pr = p
+			}
+		}
+		pmu.Unlock()
+		if pr == nil {
+			http.NotFound(w, r)
+			return
+		}
+		if err := pr.Light(in.On); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	})
 	m.HandleFunc("/api/printer", func(w http.ResponseWriter, r *http.Request) {
 		if !allowed(w, r) {
 			return
@@ -425,7 +461,7 @@ func serveWeb(ln net.Listener) {
 	var h http.Handler = m
 	if serverMode {
 		public := func(p string) bool {
-			return p == "/status" || p == "/status/all" || p == "/api/events" || p == "/api/nas-update" || p == "/overlay" || p == "/palettes.js" || p == "/i18n.js" || p == "/manifest.webmanifest" || p == "/sw.js" || p == "/favicon.ico" || p == "/favicon.png" || p == "/apple-touch-icon.png" || strings.HasPrefix(p, "/icon-") || strings.HasPrefix(p, "/obs/")
+			return p == "/status" || p == "/status/all" || p == "/api/events" || p == "/api/nas-update" || p == "/overlay" || p == "/palettes.js" || p == "/i18n.js" || p == "/manifest.webmanifest" || p == "/sw.js" || p == "/favicon.ico" || p == "/favicon.png" || p == "/apple-touch-icon.png" || strings.HasPrefix(p, "/icon-") || strings.HasPrefix(p, "/obs/") || strings.HasPrefix(p, "/cam/")
 		}
 		h = authHandler(m, public, true)
 	}

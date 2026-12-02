@@ -23,7 +23,7 @@ var brand = ""
 var appName = "NozzleWatch"
 
 const (
-	version = "1.0.1"
+	version = "1.1.0"
 	addr    = "127.0.0.1:8765"
 	runName = "NozzleWatch"
 )
@@ -324,6 +324,7 @@ func main() {
 	}
 	logf(T("%s %s démarré", "%s %s started"), appName, version)
 	go serveWeb(ln)
+	startDiscovery()
 	go updateWatcher(ln)
 	go importWatcher()
 	go writerLoop()

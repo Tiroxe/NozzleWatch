@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>NozzleWatch</title><link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1115"><meta name="mobile-web-app-capable" content="yes"><script src="/i18n.js"></script><script src="/palettes.js"></script>
 <style>
 :root{--bg:#0f1115;--sf:#171a20;--sf2:#1f232b;--bd:#2a2f39;--tx:#e8eaed;--mu:#8b93a1;--ac:#4f8cff;--ok:#34c759;--wa:#ffb020;--er:#ff5a5f;--sh:0 1px 2px rgba(0,0,0,.3)}
@@ -22,6 +22,8 @@ body{background:var(--bg);color:var(--tx);font:14px/1.45 var(--ff,"Segoe UI",sys
 .slot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .amsh{display:flex;justify-content:space-between;font-size:11px;color:var(--mu)}
 .camw{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9}.camw iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.camw iframe{transform-origin:0 0}.camw .zl{position:absolute;inset:0;cursor:zoom-in;touch-action:pan-y}.camw.zm .zl{cursor:grab;touch-action:none}.camw.zm .zl:active{cursor:grabbing}
+.camw .zb{position:absolute;right:8px;bottom:8px;display:flex;gap:4px;opacity:.85}.camw .zb button{padding:3px 10px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.25)}
 .modal.wide{width:min(900px,100%)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.stat span{color:var(--mu);font-size:12px}
@@ -37,6 +39,13 @@ td{padding:9px 12px;border-top:1px solid var(--bd);font-variant-numeric:tabular-
 .pn h4{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:12px;font-weight:700}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}.c6{grid-column:span 6}
 @media(max-width:1000px){.c8,.c7,.c5,.c4,.c6{grid-column:span 12}}
+.tscroll{overflow-x:auto}
+@media(max-width:760px){.tscroll{-webkit-overflow-scrolling:touch}.tscroll>table{min-width:640px}}
+.rec{display:inline-flex;align-items:center;gap:6px;font-weight:700}.rec::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.rec.armed,.rec.live{color:#e5484d}.rec.live::before{animation:recb 2s ease-in-out infinite}@keyframes recb{0%,100%{opacity:1}50%{opacity:.2}}
+.cardrec{display:inline-flex;align-items:center;gap:5px;background:none;border:0;padding:2px 4px;font-size:11px;font-weight:700;color:var(--mu);cursor:pointer}
+.cardrec::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.cardrec.armed,.cardrec.live{color:#e5484d}.cardrec.live::before{animation:recb 2s ease-in-out infinite}
 .big{font-size:54px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .dbar{height:14px;border-radius:8px;background:var(--sf2);overflow:hidden;margin:14px 0}.dbar i{display:block;height:100%;background:var(--ac);border-radius:8px;transition:width .8s}
 .kv3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px;font-size:12px;color:var(--mu)}.kv3 b{display:block;color:var(--tx);font-size:16px;font-variant-numeric:tabular-nums}
@@ -133,7 +142,7 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
   <div class="stats" id="hStats"></div>
   <div class="hbar"><select id="hPer"><option value="all">Tout</option><option value="year">Par année</option><option value="month">Par mois</option><option value="week">Par semaine</option><option value="day">Par jour</option></select><span id="hNav" class="hnav" hidden><button class="ic" id="hPrev" title="Période précédente">‹</button><b id="hLab"></b><button class="ic" id="hNext" title="Période suivante">›</button></span><select id="hPr"></select><select id="hRes"><option value="">Tous les résultats</option><option value="ok">Réussies</option><option value="failed">Échouées</option><option value="cancelled">Annulées</option></select>
   <div class="sp"></div><a id="hCsv" href="/history.csv"><button>⬇ Exporter (Excel)</button></a></div>
-  <table><thead><tr><th>Fin</th><th>Imprimante</th><th>Fichier</th><th>Durée</th><th>Filament</th><th id="hElecH">Coût de revient</th><th>Résultat</th></tr></thead><tbody id="hRows"></tbody></table>
+  <div class="tscroll"><table><thead><tr><th>Fin</th><th>Imprimante</th><th>Fichier</th><th>Durée</th><th>Filament</th><th id="hElecH">Coût de revient</th><th>Résultat</th></tr></thead><tbody id="hRows"></tbody></table></div>
   <div class="empty" id="hEmpty" hidden><h2>Pas encore d'historique</h2><p>Chaque impression terminée, échouée ou annulée s'ajoute ici automatiquement.</p></div>
 </main>
 <main id="vD" hidden></main>
@@ -143,6 +152,8 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
 
 <div class="ov" id="ovE"><div class="modal">
   <h3 id="eT">Ajouter une imprimante</h3><p class="h">Les infos se trouvent sur l'écran de l'imprimante.</p>
+  <div id="eScanBox"><button type="button" class="pri" id="eScan" style="width:100%;margin-bottom:8px" onclick="scanNet()">🔍 Rechercher sur le réseau</button>
+  <div id="eScanR" hidden style="margin-bottom:10px"></div></div>
   <div class="two"><div><label>Nom affiché</label><input id="eName"></div>
   <div><label>Modèle</label><select id="eModel"><option>X1 Carbon</option><option>X1E</option><option>P1S</option><option>P1P</option><option selected>P2S</option><option>A1</option><option>A1 mini</option><option>H2D</option><option>H2S</option><option value="Autre">Autre</option></select></div></div>
   <label>Adresse IP</label><input id="eIP" autocomplete="off" placeholder="192.168.1.50">
@@ -169,6 +180,26 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
   <label>Dans OBS : source « Source média », décoche « Fichier local », entrée :</label><div class="code" id="cRtsp"></div>
   <label>Ou source navigateur :</label><div class="code" id="cWeb"></div>
   <div class="tip">Écran noir ? Vérifie que « Vue en direct LAN » est activée sur l'imprimante. Bambu Studio ou Handy ouverts en même temps sur la caméra peuvent la bloquer.</div>
+  <div class="acts"><div class="sp"></div><button onclick="closeO()">Fermer</button></div>
+</div></div>
+
+<div class="ov" id="ovO"><div class="modal wide">
+  <h3>🎥 Overlay OBS</h3><p class="h">Un encart pour ton stream : progression, temps, températures, et la caméra en option.</p>
+  <div class="two">
+    <div><label style="margin-top:0">Imprimante affichée</label><select id="oPr" onchange="obsUpd()"></select></div>
+    <div><label style="margin-top:0">Thème</label><select id="oTheme" onchange="obsUpd()"><option value="dark">Sombre</option><option value="light">Clair</option></select></div>
+  </div>
+  <label>Options d'affichage</label>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px">
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="oCam" onchange="obsUpd()"> Caméra (flux vidéo)</label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="oTemps" checked onchange="obsUpd()"> Températures</label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="oMeta" checked onchange="obsUpd()"> Couche &amp; temps restant</label>
+  </div>
+  <label>Aperçu en direct <span class="h" style="font-weight:400">(vide si aucune impression en cours — normal)</span></label>
+  <div style="background:#0a0d12;border:1px solid var(--bd);border-radius:10px;overflow:hidden;height:210px;position:relative"><iframe id="oPrev" style="position:absolute;top:0;left:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;border:0"></iframe></div>
+  <label>Lien à coller dans OBS</label>
+  <div class="row"><input id="oUrl" readonly style="font-family:monospace;font-size:12px"><button onclick="obsCopy()">📋 Copier</button></div>
+  <div class="tip">Dans OBS : <b>Sources → + → Source navigateur</b>, colle ce lien. Largeur ≈ 620, hauteur ≈ 200 (ou ≈ 520 avec la caméra). L'encart apparaît quand une impression démarre et disparaît au repos.</div>
   <div class="acts"><div class="sp"></div><button onclick="closeO()">Fermer</button></div>
 </div></div>
 
@@ -222,7 +253,7 @@ function card(s){
     ${body}
     ${amsHTML(s)}
     <div class="ft">${s.color?`<span class="sw" style="background:${s.color}"></span>`:""}<span>${esc(s.filament||"")}</span><span class="sp"></span>
-    <button class="star ${obs?"on":""}" title="Afficher dans OBS" onclick="setS({obs:'${s.id}'})">★</button>
+    <button class="cardrec ${obs&&act?"live":obs?"armed":""}" title="${obs?"Affichée dans l'overlay OBS":"Afficher dans l'overlay OBS"}" onclick="obsToggle('${s.id}')">REC</button>
     ${s.camera&&s.ok?`<button title="Caméra" onclick="openCam('${s.id}')">📷</button>`:""}
     ${s.demo?"":`<button onclick="openEdit('${s.id}')">Modifier</button>`}</div></div>`;
 }
@@ -244,6 +275,7 @@ function openCam(id){
   const s=S.live.find(x=>x.id===id), st=S.settings, src="pm_"+id;
   $("cT").textContent="Caméra · "+(s?.printer||"");
   $("cF").src=`/cam/stream.html?src=${src}&mode=mse`;
+  camZoom($("cF").parentElement); if ($("cF").parentElement._zr) $("cF").parentElement._zr();
   $("cRtsp").textContent=`${st.camRtsp}/${src}`; $("cWeb").textContent=`${st.camApi}/stream.html?src=${src}&mode=mse`;
   $("ovC").classList.add("on");
 }
@@ -264,6 +296,14 @@ function render(){
 }
 async function load(){ try { S = await (await fetch("/api/state",{cache:"no-store"})).json(); render(); } catch(e) {} }
 async function setS(o){ const r = await (await fetch("/api/settings",{method:"POST",headers:H,body:JSON.stringify(o)})).json(); await load(); fillS(); return r; }
+async function light(id, on){ const b=$("dLight"); if(b){b.disabled=true;} try{ await fetch("/api/light",{method:"POST",headers:H,body:JSON.stringify({ID:id,On:on})}); }catch(e){} setTimeout(load, 500); }
+function obsToggle(id){ setS({obs: S.settings.obs===id ? "" : id}); }
+function openObs(){ const live=S.live||[], cur=D?.d?.live?.id||S.settings.obs||live[0]?.id||"";
+  $("oPr").innerHTML = live.map(s=>`<option value="${s.id}" ${s.id===cur?"selected":""}>${esc(s.printer)}</option>`).join("")||"<option value=''>—</option>";
+  $("oTheme").value="dark"; $("oCam").checked=false; $("oTemps").checked=true; $("oMeta").checked=true; obsUpd(); $("ovO").classList.add("on"); }
+function obsUrl(){ const p=new URLSearchParams(), id=$("oPr").value; if(id)p.set("id",id); if($("oTheme").value==="light")p.set("theme","light"); if($("oCam").checked)p.set("cam","1"); if(!$("oTemps").checked)p.set("temps","0"); if(!$("oMeta").checked)p.set("meta","0"); const qs=p.toString(); return location.origin+"/overlay"+(qs?"?"+qs:""); }
+function obsUpd(){ const u=obsUrl(); $("oUrl").value=u; $("oPrev").src=u; }
+function obsCopy(){ const u=$("oUrl").value; try{ navigator.clipboard.writeText(u); }catch(e){ $("oUrl").select(); document.execCommand("copy"); } const b=event.target, t=b.textContent; b.textContent="✓ Copié"; setTimeout(()=>b.textContent=t,1200); }
 let resId = null;
 const GSRC = {ams:"relevé des bobines AMS (précision ±10 g par bobine)", piece:"pièce du catalogue", manuel:"saisi à la main"};
 function openRes(id, name){ if (S?.settings?.demo) { alert("Pas modifiable en mode démo."); return; } resId = id; $("rT").textContent = name;
@@ -275,13 +315,35 @@ async function setGrams(){ const g = parseFloat(String($("rG").value).replace(",
   if (!r.ok) { alert(await r.text()); return; } closeO(); if (view==="H") loadH(); if (view==="D") loadD(); }
 async function setRes(v){ const r = await fetch("/api/jobs/result",{method:"POST",headers:{"Content-Type":"application/json","X-PM":"1"},body:JSON.stringify({ID:resId,Result:v})});
   if (!r.ok) alert(await r.text()); closeO(); if (view==="H") loadH(); if (view==="D") loadD(); }
-function closeO(){ document.querySelectorAll(".ov").forEach(o => o.classList.remove("on")); $("cF").src="about:blank"; }
+function closeO(){ document.querySelectorAll(".ov").forEach(o => o.classList.remove("on")); $("cF").src="about:blank"; if($("oPrev")) $("oPrev").src="about:blank"; }
 function openEdit(id){
   editing = id || null; const p = S.printers.find(x => x.id === id);
   $("eT").textContent = p ? "Modifier l'imprimante" : "Ajouter une imprimante"; $("eDel").hidden = !p; $("eErr").textContent = "";
   const dn = ({fr:"Imprimante ",en:"Printer ",de:"Drucker ",es:"Impresora "}[pmLang()]||"Imprimante ")+(S.printers.length+1); $("eName").value = p?.name || dn; $("eName").placeholder = dn; $("eModel").value = p?.model || "P2S"; $("eIP").value = p?.ip || "";
   $("eSer").value = p?.serial || ""; $("eCode").value = ""; $("eCode").placeholder = p?.hasCode ? "Déjà enregistré (laisse vide)" : "8 caractères";
-  $("eEn").classList.toggle("on", p ? p.enabled : true); $("eCam").classList.toggle("on", p ? !!p.camera : /^(X1|P2|H2)/i.test($("eModel").value)); $("ovE").classList.add("on"); $("eName").focus();
+  $("eEn").classList.toggle("on", p ? p.enabled : true); $("eCam").classList.toggle("on", p ? !!p.camera : /^(X1|P2|H2)/i.test($("eModel").value));
+  $("eScanBox").hidden = !!p; $("eScanR").hidden = true; $("eScanR").innerHTML = ""; $("eScan").textContent = "🔍 Rechercher sur le réseau"; $("eScan").disabled = false;
+  $("ovE").classList.add("on"); $("eName").focus();
+}
+async function scanNet(){
+  const b = $("eScan"), box = $("eScanR");
+  b.disabled = true; b.textContent = "🔍 Recherche en cours…"; box.hidden = false;
+  box.innerHTML = '<div class="h" style="padding:4px 2px">Écoute du réseau…</div>';
+  try {
+    const r = await fetch("/api/discover",{method:"POST",headers:H}); if(!r.ok) throw 0; const j = await r.json();
+    const ps = (j.printers||[]);
+    if (!ps.length){ box.innerHTML = '<div class="tip">Aucune imprimante trouvée. Vérifie qu\'elle est allumée, sur le même réseau (Wi-Fi/Ethernet), et saisis-la à la main ci-dessous.</div>'; }
+    else { box.innerHTML = ps.map(p=>`<div class="scit" onclick='pickNet(${JSON.stringify(p).replace(/'/g,"&#39;")})' style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;margin-bottom:6px;border:1px solid var(--bd);border-radius:9px;cursor:pointer"><div><b>${p.name||p.model||"Imprimante Bambu"}</b><div class="h" style="font-size:12px">${[p.model,p.ip,p.serial].filter(Boolean).join(" · ")}</div></div><span class="pri" style="padding:4px 10px;border-radius:7px;font-size:13px">Choisir</span></div>`).join("") + '<div class="h" style="font-size:12px;padding:2px">Le code d\'accès reste à saisir (il n\'est pas diffusé sur le réseau).</div>'; }
+  } catch(e){ box.innerHTML = '<div class="err">Recherche impossible.</div>'; }
+  b.disabled = false; b.textContent = "🔁 Relancer la recherche";
+}
+function pickNet(p){
+  if (p.ip) $("eIP").value = p.ip;
+  if (p.serial) $("eSer").value = p.serial;
+  if (p.model){ const o=[...$("eModel").options].find(x=>x.value===p.model||x.text===p.model); if(o) $("eModel").value=o.value; }
+  if (p.name && !$("eName").value.trim()) $("eName").value = p.name;
+  $("eCam").classList.toggle("on", /^(X1|P2|H2)/i.test($("eModel").value));
+  $("eScanR").hidden = true; $("eCode").focus();
 }
 $("eEn").onclick = () => $("eEn").classList.toggle("on"); $("eCam").onclick = () => $("eCam").classList.toggle("on");
 $("eModel").onchange = () => { if (!editing) $("eCam").classList.toggle("on", /^(X1|P2|H2)/i.test($("eModel").value)); };
@@ -335,6 +397,8 @@ addEventListener("keydown", e => { if (e.key !== "Escape") return; if (document.
 let H2 = null, view = "P";
 const RES = {ok:["Réussie","b-ok"],failed:["Échouée","b-err"],cancelled:["Annulée",""]};
 const fr = (v, d) => (+v||0).toLocaleString(pmLocale(), {minimumFractionDigits:d, maximumFractionDigits:d});
+// gG : poids par impression. Sous 100 g on garde une décimale (1,7 g et non « 2 g »).
+const gG = g => g>=1000 ? fr(g/1000,2)+" kg" : (g>0&&g<100) ? fr(g,1).replace(/[.,]0$/,"")+" g" : fr(g,0)+" g";
 const eurF = v => fr(v, 2) + " €";
 const dur0 = s => s>=3600 ? `${Math.floor(s/3600)} h ${pad(Math.floor(s%3600/60))}` : `${Math.max(1,Math.round(s/60))} min`;
 const dur = (s, j) => j && j.source === "bambu" && !s ? "—" : j && j.source === "bambu" ? `<span title="Durée estimée par Bambu Studio (importée de l'historique Bambu)">${dur0(s)}</span>` : j && j.partial ? `<span title="Estimée : l'appli n'a pas vu tout le déroulé de l'impression (lancée en cours de route ou fermée pendant l'impression)">≈ ${dur0(s)}</span>` : dur0(s);
@@ -361,13 +425,13 @@ function renderH(){
   const tot = (st.elec?st.elec.cost:0) + (st.fil?st.fil.cost:0);
   $("hStats").innerHTML = `<div class="stat"><b>${st.total}</b><span>impressions</span></div><div class="stat"><b>${st.rate} %</b><span>réussies (${st.ok})</span></div>
     <div class="stat"><b>${st.hours} h</b><span>d'impression réussie</span></div>${all ? `<div class="stat"><b>${st.month}</b><span>ce mois-ci</span></div>` : (st.elec||st.fil) && st.total ? `<div class="stat"><b>${eurF(tot)}</b><span>coût de la période<br>${eurF(tot/st.total)} par impression</span></div>` : ""}
-    ${st.fil?`<div class="stat" title="Filament à ${fr(st.fil.kg_price,2)} €/kg, ton prix d'achat (réglage « Coûts »). Poids connu pour ${st.fil.known} impression(s) sur ${st.fil.total}."><b>${eurF(st.fil.cost)}</b><span>de filament · ${st.fil.grams>=1000?fr(st.fil.grams/1000,2)+" kg":fr(st.fil.grams,0)+" g"}${st.fil.known<st.fil.total?`<br>poids connu : ${st.fil.known}/${st.fil.total} impr.`:all?"<br>dont "+eurF(st.fil.cost_month)+" ce mois-ci":""}</span></div>`:""}
+    ${st.fil?`<div class="stat" title="Filament à ${fr(st.fil.kg_price,2)} €/kg, ton prix d'achat (réglage « Coûts »). Poids connu pour ${st.fil.known} impression(s) sur ${st.fil.total}."><b>${eurF(st.fil.cost)}</b><span>de filament · ${gG(st.fil.grams)}${st.fil.known<st.fil.total?`<br>poids connu : ${st.fil.known}/${st.fil.total} impr.`:all?"<br>dont "+eurF(st.fil.cost_month)+" ce mois-ci":""}</span></div>`:""}
     ${st.elec?`<div class="stat" title="Calcul : durée × ${fr(st.elec.kw*1000,0)} W × ${fr(st.elec.price,2)} €/kWh (réglage « Coûts »). Les impressions ratées comptent aussi."><b>${eurF(st.elec.cost)}</b><span>d'électricité · ${fr(st.elec.kwh,1)} kWh${all?`<br>dont ${eurF(st.elec.cost_month)} ce mois-ci`:""}</span></div>`:""}
     <div class="stat"><div class="fbars">${fil.map(([k,v])=>`<div><span style="width:44px">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}px"></i><span>${Math.round(v/3600)} h</span></div>`).join("")||"<span>—</span>"}</div><span>temps par matière</span></div>`;
   const rows = sel.filter(j => !$("hRes").value || j.result===$("hRes").value).slice(0,300);
   $("hRows").innerHTML = rows.map(j => { const d = new Date(j.end*1000), r = RES[j.result]||[j.result,""];
     return `<tr><td>${d.toLocaleDateString(pmLocale(),{day:"2-digit",month:"2-digit"})} ${d.toTimeString().slice(0,5)}</td><td>${esc(j.printer)}</td><td>${esc(clean(j.name)||"—")}</td><td>${dur(j.duration, j)}</td>
-    <td>${(j.filaments||[]).map(f=>`<span class="sw" style="background:${f.color||"#888"}"></span>${esc(f.type)}`).join(" ")||"—"}${j.grams?` <span style="color:var(--mu)" title="${GSRC[j.grams_src]||""}">· ${fr(j.grams,0)} g${j.grams_src==="ams"?" ≈":""}</span>`:""}</td>
+    <td>${(j.filaments||[]).map(f=>`<span class="sw" style="background:${f.color||"#888"}"></span>${esc(f.type)}`).join(" ")||"—"}${j.grams?` <span style="color:var(--mu)" title="${GSRC[j.grams_src]||""}">· ${gG(j.grams)}${j.grams_src==="ams"?" ≈":""}</span>`:""}</td>
     ${st.elec||st.fil?`<td title="Filament ${j.grams?eurF(j.fil_cost):"inconnu"} + électricité ${eurF(j.cost)}">${j.kwh||j.fil_cost?`<b>${eurF((j.fil_cost||0)+(j.cost||0))}</b>${j.grams?"":` <span style="color:var(--mu);font-size:11px;cursor:pointer" onclick="openRes('${j.id}','${esc(clean(j.name)).replace(/'/g,"")}')">+ filament ?</span>`}<br><span style="color:var(--mu);font-size:11px">${j.grams?"fil. "+eurF(j.fil_cost)+" · ":""}élec. ${eurF(j.cost)}</span>`:"—"}</td>`:""}
     <td><span class="badge ${r[1]}" style="cursor:pointer" title="Changer le résultat" onclick="openRes('${j.id}','${esc(clean(j.name)).replace(/'/g,"")}')">${r[0]}${j.result!=="ok"&&j.source!=="bambu"?" · "+j.percent+" %":""} ✎</span>${j.linked&&j.linked!=="-"?` <span class="badge">${esc(j.linked)}</span>`:""}</td></tr>`; }).join("");
   $("hElecH").hidden = !st.elec && !st.fil;
@@ -407,11 +471,12 @@ async function openDetail(id){
   if (location.hash !== "#imp-"+id) history.pushState(null,"","#imp-"+id);
   const st = S.settings, s0 = S.live.find(x=>x.id===id) || {};
   $("vD").innerHTML = `<div class="dh"><button onclick="history.back()">← Retour</button><div><h2 id="dN"></h2><div class="m" id="dM"></div></div><span class="badge" id="dB"></span><div class="sp"></div>
-    <button id="dObs" title="Afficher dans OBS">★ OBS</button>${s0.demo?"":`<button onclick="openEdit('${id}')">Modifier</button>`}</div>
+    <button id="dLight" title="Lumière de l'imprimante">💡</button><button id="dObs" class="rec" title="Afficher cette imprimante dans l'overlay OBS. Clignote quand l'impression est en direct.">REC</button><button id="dObsCfg" title="Configurer l'overlay OBS (lien, thème, caméra…)" onclick="openObs()">🎥</button>${s0.demo?"":`<button onclick="openEdit('${id}')">Modifier</button>`}</div>
     <div class="dg"><div class="pn c7"><h4>Caméra</h4>${s0.camera?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:
       `<div class="nocam">${s0.demo?"Pas de caméra en mode démo.":st.cam?"Caméra désactivée pour cette imprimante (Modifier → Caméra).<br>Disponible sur X1, P2S et H2.":"Relais caméra absent : go2rtc.exe doit être à côté de l'appli."}</div>`}</div>
     <div class="pn c5" id="dJob"></div><div class="pn c7" id="dT"></div><div class="pn c5" id="dF"></div>
     <div class="pn c12" id="dA"></div><div class="pn c4" id="dX"></div><div class="pn c8" id="dH"></div></div>`;
+  document.querySelectorAll("#vD .camw").forEach(camZoom);
   loadD();
 }
 async function loadD(){ if (!D) return; const id = D.id;
@@ -426,10 +491,37 @@ function chart(T){
   return `<svg class="chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${grid}${line(2,"var(--wa)")}${T.some(p=>p[3]>0)?line(3,"var(--mu)"):""}${line(1,"var(--ac)")}</svg>
     <div class="amsh"><span>${tf(t0)}</span><span><span style="color:var(--ac)">━ buse</span> · <span style="color:var(--wa)">━ plateau</span> · <span>━ chambre</span></span><span>${tf(t1)}</span></div>`;
 }
+function camZoom(w){ if (!w || w._zr) return; const f = w.querySelector("iframe"); if (!f) return;
+  w.insertAdjacentHTML("beforeend",`<div class="zl" title="Molette ou deux doigts pour zoomer, glisser pour se déplacer, double-clic pour revenir"></div><div class="zb"><button data-z="-1">−</button><button data-z="0">⟲</button><button data-z="1">+</button></div>`);
+  const L = w.querySelector(".zl"); let z = 1, x = 0, y = 0; const P = new Map(); let pd = 0, last = null;
+  const apply = () => { const W = w.clientWidth, Hh = w.clientHeight; z = Math.min(8, Math.max(1, z));
+    x = Math.min(0, Math.max(W - W*z, x)); y = Math.min(0, Math.max(Hh - Hh*z, y));
+    f.style.transform = z === 1 ? "" : `translate(${x}px,${y}px) scale(${z})`; w.classList.toggle("zm", z > 1); };
+  const at = (nz, cx, cy) => { x = cx - (cx - x) * nz / z; y = cy - (cy - y) * nz / z; z = nz; apply(); };
+  const pos = e => { const r = w.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  L.addEventListener("wheel", e => { e.preventDefault(); const [cx,cy] = pos(e); at(Math.min(8, Math.max(1, z * (e.deltaY < 0 ? 1.25 : 0.8))), cx, cy); }, {passive:false});
+  L.addEventListener("dblclick", () => { z = 1; x = y = 0; apply(); });
+  L.addEventListener("pointerdown", e => { P.set(e.pointerId, pos(e));
+    if (P.size === 2) { const [a,b] = [...P.values()]; pd = Math.hypot(a[0]-b[0], a[1]-b[1]); last = null; for (const id of P.keys()) { try { L.setPointerCapture(id); } catch(_){} } }
+    else if (z > 1) { try { L.setPointerCapture(e.pointerId); } catch(_){} last = pos(e); } });
+  L.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; const p = pos(e); P.set(e.pointerId, p);
+    if (P.size === 2) { const [a,b] = [...P.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pd) at(Math.min(8, Math.max(1, z * d / pd)), (a[0]+b[0])/2, (a[1]+b[1])/2); pd = d; }
+    else if (P.size === 1 && last && z > 1) { x += p[0] - last[0]; y += p[1] - last[1]; apply(); }
+    last = p; });
+  const up = e => { P.delete(e.pointerId); pd = 0; last = P.size ? [...P.values()][0] : null; };
+  L.addEventListener("pointerup", up); L.addEventListener("pointercancel", up);
+  w.querySelectorAll(".zb button").forEach(b => b.onclick = () => { const d = +b.dataset.z, W = w.clientWidth/2, Hh = w.clientHeight/2;
+    if (!d) { z = 1; x = y = 0; apply(); } else at(Math.min(8, Math.max(1, z * (d > 0 ? 1.5 : 1/1.5))), W, Hh); });
+  w._zr = () => { z = 1; x = y = 0; apply(); };
+}
 function renderD(){
   const {live:s, temps, stats} = D.d, jobs = D.d.jobs || [], [k,lab,cls] = kind(s), act = k==="run"||k==="pause", pct = s.state==="FINISH"?100:(s.percent||0);
   $("dN").textContent = s.printer; $("dM").textContent = [s.model, s.ip, s.serial].filter(Boolean).join(" · "); $("dB").className = "badge "+cls; $("dB").textContent = lab;
-  const obs = S.settings.obs === s.id || (!S.settings.obs && S.live[0]?.id === s.id); $("dObs").className = obs ? "pri" : ""; $("dObs").onclick = () => setS({obs:s.id});
+  const obs = S.settings.obs === s.id || (!S.settings.obs && S.live[0]?.id === s.id);
+  const live = obs && ["RUNNING","PAUSE","PREPARE","FINISH"].includes(s.state);
+  $("dObs").className = "rec" + (live ? " live" : obs ? " armed" : ""); $("dObs").title = live ? "En direct dans l'overlay OBS" : obs ? "Affichée dans OBS (en attente d'impression)" : "Afficher cette imprimante dans l'overlay OBS";
+  $("dObs").onclick = () => setS({obs: S.settings.obs === s.id ? "" : s.id});
+  const lightOn = s.light === "on"; if ($("dLight")) { $("dLight").className = lightOn ? "pri" : ""; $("dLight").disabled = !s.ok || s.demo; $("dLight").onclick = () => light(s.id, !lightOn); }
   const start = s.job_start || s.start_ts, now = Date.now()/1000, rem = act ? s.remaining_sec : null;
   $("dJob").innerHTML = `<h4>Impression</h4>${!s.ok?`<div class="idle">⚠ ${esc(s.error||"Imprimante injoignable")}</div>`:`
     <div class="file" style="font-size:17px;font-weight:600">${esc(clean(s.name)|| (act?"Impression":"Aucune impression en cours"))}</div>
