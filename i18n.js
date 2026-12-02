@@ -140,6 +140,7 @@
   // German and Spanish: translated from the English text. Native-speaker fixes welcome!
   const OTHER = {
     de: {
+      "OBS overlay": "OBS-Overlay", "Printer light": "Druckerbeleuchtung",
       "No print in this period.": "Keine Drucke in diesem Zeitraum.",
       "cost of the period": "Kosten des Zeitraums",
       "Next period": "Nächster Zeitraum",
@@ -471,6 +472,7 @@
       "Total cost (€)": "Gesamtkosten (€)",
     },
     es: {
+      "OBS overlay": "Overlay de OBS", "Printer light": "Luz de la impresora",
       "No print in this period.": "Ninguna impresión en este periodo.",
       "cost of the period": "coste del periodo",
       "Next period": "Periodo siguiente",

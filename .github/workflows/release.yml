@@ -29,20 +29,22 @@ jobs:
         run: |
           v="${{ github.event.release.tag_name }}"; v="${v#v}"; [ -n "$v" ] || v="0.0.0"
           echo "VERSION=$v" >> "$GITHUB_ENV"
-      - name: Build
-        run: |
-          mkdir -p dist
-          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist/NozzleWatch.exe .
-          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-amd64 .
-          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-arm64 .
       - name: go2rtc (caméra / camera, MIT)
         run: |
+          mkdir -p dist
           curl -fsSL -o go2rtc.zip https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_win64.zip
           7z l go2rtc.zip
           7z e -y -r go2rtc.zip "go2rtc*.exe" -odist
           [ -f dist/go2rtc.exe ] || mv dist/go2rtc*.exe dist/go2rtc.exe
-          ls -la dist
+          mkdir -p camera_bin && mv dist/go2rtc.exe camera_bin/go2rtc   # embarqué dans NozzleWatch.exe
+          ls -la dist camera_bin
           curl -fsSL -o dist/go2rtc-LICENSE.txt https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
+      - name: Build
+        run: |
+          mkdir -p dist
+          GOOS=windows GOARCH=amd64 go build -tags embedcam -trimpath -ldflags "-s -w -H=windowsgui" -o dist/NozzleWatch.exe .
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-amd64 .
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/nozzlewatch-linux-arm64 .
       - name: Installer (Inno Setup)
         run: |
           choco install innosetup -y --no-progress
@@ -50,7 +52,7 @@ jobs:
       - name: Portable zip
         run: |
           cp LICENSE dist/LICENSE.txt && cp NOTICE dist/NOTICE.txt
-          cd dist && 7z a -tzip -mx9 NozzleWatch-windows.zip NozzleWatch.exe go2rtc.exe go2rtc-LICENSE.txt LICENSE.txt NOTICE.txt
+          cd dist && 7z a -tzip -mx9 NozzleWatch-windows.zip NozzleWatch.exe go2rtc-LICENSE.txt LICENSE.txt NOTICE.txt
       - uses: actions/upload-artifact@v4
         with:
           name: nozzlewatch-${{ env.VERSION }}

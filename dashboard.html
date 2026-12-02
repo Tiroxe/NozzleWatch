@@ -39,6 +39,9 @@ td{padding:9px 12px;border-top:1px solid var(--bd);font-variant-numeric:tabular-
 .pn h4{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:12px;font-weight:700}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}.c6{grid-column:span 6}
 @media(max-width:1000px){.c8,.c7,.c5,.c4,.c6{grid-column:span 12}}
+.dcol{display:flex;flex-direction:column;gap:14px;min-width:0}.dcol>.pn{flex:0 0 auto}
+@media(min-width:1001px){#dCam{display:flex;flex-direction:column}#dCam .camw{flex:1 1 auto;aspect-ratio:auto;min-height:300px}}
+@media(max-width:1000px){.dcol{display:contents}.dcol>.pn{grid-column:span 12}#dCam{order:-2}}
 .tscroll{overflow-x:auto}
 @media(max-width:760px){.tscroll{-webkit-overflow-scrolling:touch}.tscroll>table{min-width:640px}}
 .rec{display:inline-flex;align-items:center;gap:6px;font-weight:700}.rec::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
@@ -296,7 +299,13 @@ function render(){
 }
 async function load(){ try { S = await (await fetch("/api/state",{cache:"no-store"})).json(); render(); } catch(e) {} }
 async function setS(o){ const r = await (await fetch("/api/settings",{method:"POST",headers:H,body:JSON.stringify(o)})).json(); await load(); fillS(); return r; }
-async function light(id, on){ const b=$("dLight"); if(b){b.disabled=true;} try{ await fetch("/api/light",{method:"POST",headers:H,body:JSON.stringify({ID:id,On:on})}); }catch(e){} setTimeout(load, 500); }
+// Lumière : l'affichage change tout de suite, sans attendre que l'imprimante renvoie son état (2-3 s).
+// Si l'imprimante ne confirme pas dans les 15 s, ou si l'envoi échoue, on revient à son état réel.
+const LP = {};
+function lightOf(s){ const p = LP[s.id]; if (p) { if (s.light === p.m || Date.now() > p.t) delete LP[s.id]; else return p.m; } return s.light; }
+function light(id, on){ LP[id] = {m: on ? "on" : "off", t: Date.now() + 15000}; if (D?.id === id && D.d) renderD();
+  fetch("/api/light",{method:"POST",headers:H,body:JSON.stringify({ID:id,On:on})}).then(r => { if (!r.ok) throw 0; })
+    .catch(() => { delete LP[id]; if (D?.id === id && D.d) renderD(); }); }
 function obsToggle(id){ setS({obs: S.settings.obs===id ? "" : id}); }
 function openObs(){ const live=S.live||[], cur=D?.d?.live?.id||S.settings.obs||live[0]?.id||"";
   $("oPr").innerHTML = live.map(s=>`<option value="${s.id}" ${s.id===cur?"selected":""}>${esc(s.printer)}</option>`).join("")||"<option value=''>—</option>";
@@ -471,11 +480,11 @@ async function openDetail(id){
   if (location.hash !== "#imp-"+id) history.pushState(null,"","#imp-"+id);
   const st = S.settings, s0 = S.live.find(x=>x.id===id) || {};
   $("vD").innerHTML = `<div class="dh"><button onclick="history.back()">← Retour</button><div><h2 id="dN"></h2><div class="m" id="dM"></div></div><span class="badge" id="dB"></span><div class="sp"></div>
-    <button id="dLight" title="Lumière de l'imprimante">💡</button><button id="dObs" class="rec" title="Afficher cette imprimante dans l'overlay OBS. Clignote quand l'impression est en direct.">REC</button><button id="dObsCfg" title="Configurer l'overlay OBS (lien, thème, caméra…)" onclick="openObs()">🎥</button>${s0.demo?"":`<button onclick="openEdit('${id}')">Modifier</button>`}</div>
-    <div class="dg"><div class="pn c7"><h4>Caméra</h4>${s0.camera?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:
+    <button id="dLight" title="Lumière de l'imprimante">💡</button><button id="dObs" class="rec" title="Afficher cette imprimante dans l'overlay OBS. Clignote quand l'impression est en direct.">REC</button><button id="dObsCfg" title="Configurer l'overlay OBS (lien, thème, caméra…)" onclick="openObs()">Overlay OBS</button>${s0.demo?"":`<button onclick="openEdit('${id}')">Modifier</button>`}</div>
+    <div class="dg"><div class="pn c7" id="dCam"><h4>Caméra</h4>${s0.camera?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:
       `<div class="nocam">${s0.demo?"Pas de caméra en mode démo.":st.cam?"Caméra désactivée pour cette imprimante (Modifier → Caméra).<br>Disponible sur X1, P2S et H2.":"Relais caméra absent : go2rtc.exe doit être à côté de l'appli."}</div>`}</div>
-    <div class="pn c5" id="dJob"></div><div class="pn c7" id="dT"></div><div class="pn c5" id="dF"></div>
-    <div class="pn c12" id="dA"></div><div class="pn c4" id="dX"></div><div class="pn c8" id="dH"></div></div>`;
+    <div class="c5 dcol"><div class="pn" id="dJob"></div><div class="pn" id="dX"></div></div><div class="pn c7" id="dT"></div><div class="pn c5" id="dF"></div>
+    <div class="pn c12" id="dA"></div><div class="pn c12" id="dH"></div></div>`;
   document.querySelectorAll("#vD .camw").forEach(camZoom);
   loadD();
 }
@@ -521,7 +530,7 @@ function renderD(){
   const live = obs && ["RUNNING","PAUSE","PREPARE","FINISH"].includes(s.state);
   $("dObs").className = "rec" + (live ? " live" : obs ? " armed" : ""); $("dObs").title = live ? "En direct dans l'overlay OBS" : obs ? "Affichée dans OBS (en attente d'impression)" : "Afficher cette imprimante dans l'overlay OBS";
   $("dObs").onclick = () => setS({obs: S.settings.obs === s.id ? "" : s.id});
-  const lightOn = s.light === "on"; if ($("dLight")) { $("dLight").className = lightOn ? "pri" : ""; $("dLight").disabled = !s.ok || s.demo; $("dLight").onclick = () => light(s.id, !lightOn); }
+  const lightOn = lightOf(s) === "on"; if ($("dLight")) { $("dLight").className = lightOn ? "pri" : ""; $("dLight").disabled = !s.ok || s.demo; $("dLight").onclick = () => light(s.id, !lightOn); }
   const start = s.job_start || s.start_ts, now = Date.now()/1000, rem = act ? s.remaining_sec : null;
   $("dJob").innerHTML = `<h4>Impression</h4>${!s.ok?`<div class="idle">⚠ ${esc(s.error||"Imprimante injoignable")}</div>`:`
     <div class="file" style="font-size:17px;font-weight:600">${esc(clean(s.name)|| (act?"Impression":"Aucune impression en cours"))}</div>
@@ -543,7 +552,7 @@ function renderD(){
   $("dA").innerHTML = `<h4>Filaments</h4>${ah || '<div class="idle" style="padding:20px">Pas d\'AMS détecté.</div>'}`;
   const li = (a,b) => b==null||b===""?"":`<span>${a}</span><b>${esc(b)}</b>`;
   $("dX").innerHTML = `<h4>Machine</h4><div class="lst">${li("Modèle",s.model)}${li("Buse",[s.nozzle_diameter&&s.nozzle_diameter+" mm",s.nozzle_type].filter(Boolean).join(" · "))}
-    ${li("Éclairage",s.light==="on"?"Allumé":s.light==="off"?"Éteint":s.light)}${li("Wi-Fi",s.wifi)}${li("Adresse IP",s.ip)}${li("N° de série",s.serial)}
+    ${li("Éclairage",lightOf(s)==="on"?"Allumé":lightOf(s)==="off"?"Éteint":s.light)}${li("Wi-Fi",s.wifi)}${li("Adresse IP",s.ip)}${li("N° de série",s.serial)}
     ${li("Erreur",s.print_error)}${li("Alertes HMS",(s.hms||[]).length?s.hms.join(", "):"Aucune")}</div>`;
   $("dH").innerHTML = `<h4>Historique de cette imprimante · ${stats.total} impressions · ${stats.rate} % réussies · ${stats.hours} h${stats.elec?" · "+eurF(stats.elec.cost)+" d'électricité":""}</h4>
     ${jobs.length?`<table><thead><tr><th>Fin</th><th>Fichier</th><th>Durée</th><th>Filament</th><th>Résultat</th></tr></thead><tbody>${jobs.slice(0,5).map(j=>{const d=new Date(j.end*1000),r=RES[j.result]||[j.result,""];

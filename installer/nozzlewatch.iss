@@ -58,11 +58,14 @@ Name: "startup"; Description: "{cm:Startup}"; GroupDescription: "{cm:AdditionalI
 
 [Files]
 Source: "..\dist\NozzleWatch.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\dist\go2rtc.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\go2rtc-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\NOTICE"; DestDir: "{app}"; DestName: "NOTICE.txt"; Flags: ignoreversion
 Source: "installe.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; La caméra (go2rtc) est maintenant intégrée à NozzleWatch.exe : on retire l'ancien fichier séparé.
+Type: files; Name: "{app}\go2rtc.exe"
 
 [Icons]
 Name: "{group}\NozzleWatch"; Filename: "{app}\NozzleWatch.exe"

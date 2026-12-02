@@ -1,10 +1,11 @@
 package main
 
-// Caméra : on lance go2rtc (fichier go2rtc.exe posé à côté de l'appli) qui lit le flux RTSPS
+// Caméra : on lance go2rtc (embarqué dans l'appli, ou go2rtc.exe posé à côté) qui lit le flux RTSPS
 // des imprimantes X1 / P2 / H2 (port 322) et le rend lisible par le navigateur et par OBS.
 // Les codes d'accès passent par variables d'environnement : ils ne sont jamais écrits en clair.
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -25,12 +26,47 @@ var (
 	camLast string
 )
 
+var (
+	camExeOnce sync.Once
+	camExePath string
+)
+
+// camExe : chemin de go2rtc. S'il est embarqué dans l'appli, on l'extrait une fois dans le dossier
+// cache de l'utilisateur (toujours la même version que l'appli). Sinon, go2rtc posé à côté de l'exe.
 func camExe() string {
-	n := "go2rtc"
-	if runtime.GOOS == "windows" {
-		n += ".exe"
-	}
-	return filepath.Join(exeDir, n)
+	camExeOnce.Do(func() {
+		n := "go2rtc"
+		if runtime.GOOS == "windows" {
+			n += ".exe"
+		}
+		camExePath = filepath.Join(exeDir, n)
+		if len(camBin) == 0 {
+			return
+		}
+		base, err := os.UserCacheDir()
+		if err != nil {
+			base = os.TempDir()
+		}
+		dir := filepath.Join(base, "NozzleWatch")
+		path := filepath.Join(dir, n)
+		if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, camBin) {
+			camExePath = path
+			return
+		}
+		if err := os.MkdirAll(dir, 0755); err == nil {
+			tmp := path + ".tmp"
+			if err = os.WriteFile(tmp, camBin, 0755); err == nil {
+				os.Remove(path)
+				if err = os.Rename(tmp, path); err == nil {
+					camExePath = path
+					return
+				}
+			}
+			os.Remove(tmp)
+			logf(T("Caméra : impossible de préparer le relais intégré : %v", "Camera: cannot prepare the built-in relay: %v"), err)
+		}
+	})
+	return camExePath
 }
 
 func camAvailable() bool { _, err := os.Stat(camExe()); return err == nil }
