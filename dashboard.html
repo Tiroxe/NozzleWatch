@@ -510,7 +510,21 @@ function chart(T){
 // d'un moment). L'iframe caméra est servie sur la même origine que l'appli (proxy /cam/), donc on peut
 // atteindre sa balise <video> et la ramener vers le bord « direct ». On accélère un peu quand on traîne,
 // et on saute au direct si le retard devient gros. Tout est protégé : si le lecteur change, on ne casse rien.
-function camLive(f){ if (!f || f._lv) return; f._lv = 1;
+// Quand la page est cachée (onglet réduit, écran éteint), le navigateur gèle la vidéo mais le flux
+// continue d'arriver : au retour, le retard est gros d'un coup. On recale alors directement sur le direct
+// — un recalage net est attendu puisqu'on revient sur la page. Installé une seule fois.
+let _camVis = 0;
+function camVisInit(){ if (_camVis) return; _camVis = 1;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    document.querySelectorAll(".camw iframe").forEach(f => {
+      try { const v = f.contentDocument && f.contentDocument.querySelector("video");
+        if (v && v.buffered && v.buffered.length) { const e = v.buffered.end(v.buffered.length - 1);
+          if (e - v.currentTime > 1) v.currentTime = e - 0.5; v.playbackRate = 1; }
+      } catch (e) {} });
+  });
+}
+function camLive(f){ if (!f || f._lv) return; f._lv = 1; camVisInit();
   const t = setInterval(() => {
     if (!document.contains(f)) { clearInterval(t); return; }
     try { const v = f.contentDocument && f.contentDocument.querySelector("video");
