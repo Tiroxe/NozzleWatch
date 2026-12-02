@@ -284,7 +284,7 @@ function openCam(id){
   const s=S.live.find(x=>x.id===id), st=S.settings, src="pm_"+id;
   $("cT").textContent="Caméra · "+(s?.printer||"");
   $("cF").src=`/cam/stream.html?src=${src}&mode=mse`;
-  camZoom($("cF").parentElement); if ($("cF").parentElement._zr) $("cF").parentElement._zr();
+  camZoom($("cF").parentElement); if ($("cF").parentElement._zr) $("cF").parentElement._zr(); camLive($("cF"));
   $("cRtsp").textContent=`${st.camRtsp}/${src}`; $("cWeb").textContent=`${st.camApi}/stream.html?src=${src}&mode=mse`;
   $("ovC").classList.add("on");
 }
@@ -491,7 +491,7 @@ async function openDetail(id){
       `<div class="nocam">${s0.demo?"Pas de caméra en mode démo.":st.cam?"Caméra désactivée pour cette imprimante (Modifier → Caméra).<br>Disponible sur X1, P2S et H2.":"Relais caméra absent : go2rtc.exe doit être à côté de l'appli."}</div>`}</div>
     <div class="c5 dcol"><div class="pn" id="dJob"></div><div class="pn" id="dX"></div></div><div class="pn c7" id="dT"></div><div class="pn c5" id="dF"></div>
     <div class="pn c12" id="dA"></div><div class="pn c12" id="dH"></div></div>`;
-  document.querySelectorAll("#vD .camw").forEach(camZoom);
+  document.querySelectorAll("#vD .camw").forEach(camZoom); document.querySelectorAll("#vD .camw iframe").forEach(camLive);
   loadD();
 }
 async function loadD(){ if (!D) return; const id = D.id;
@@ -505,6 +505,21 @@ function chart(T){
   const grid=[50,100,150,200,250,300].filter(v=>v<mx).map(v=>`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)"/><text x="4" y="${Y(v)-3}" font-size="10" fill="var(--mu)">${v}°</text>`).join("");
   return `<svg class="chart" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${grid}${line(2,"var(--wa)")}${T.some(p=>p[3]>0)?line(3,"var(--mu)"):""}${line(1,"var(--ac)")}</svg>
     <div class="amsh"><span>${tf(t0)}</span><span><span style="color:var(--ac)">━ buse</span> · <span style="color:var(--wa)">━ plateau</span> · <span>━ chambre</span></span><span>${tf(t1)}</span></div>`;
+}
+// Recalage sur le direct : le lecteur MSE de go2rtc laisse le retard grossir (quelques secondes au bout
+// d'un moment). L'iframe caméra est servie sur la même origine que l'appli (proxy /cam/), donc on peut
+// atteindre sa balise <video> et la ramener vers le bord « direct ». On accélère un peu quand on traîne,
+// et on saute au direct si le retard devient gros. Tout est protégé : si le lecteur change, on ne casse rien.
+function camLive(f){ if (!f || f._lv) return; f._lv = 1;
+  const t = setInterval(() => {
+    if (!document.contains(f)) { clearInterval(t); return; }
+    try { const v = f.contentDocument && f.contentDocument.querySelector("video");
+      if (v && !v.paused && v.buffered && v.buffered.length) {
+        const edge = v.buffered.end(v.buffered.length - 1), gap = edge - v.currentTime;
+        if (gap > 4) { v.currentTime = edge - 0.3; v.playbackRate = 1; }
+        else if (gap > 1.3) { v.playbackRate = 1.1; }
+        else if (v.playbackRate !== 1) { v.playbackRate = 1; } }
+    } catch (e) {} }, 1500);
 }
 function camZoom(w){ if (!w || w._zr) return; const f = w.querySelector("iframe"); if (!f) return;
   w.insertAdjacentHTML("beforeend",`<div class="zl" title="Molette ou deux doigts pour zoomer, glisser pour se déplacer, double-clic pour revenir"></div><div class="zb"><button data-z="-1">−</button><button data-z="0">⟲</button><button data-z="1">+</button></div>`);
