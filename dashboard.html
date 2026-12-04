@@ -407,7 +407,11 @@ $("sStart").onclick = () => setS({startup: !$("sStart").classList.contains("on")
 $("sDemo").onclick = () => setS({demo: !$("sDemo").classList.contains("on")});
 $("sObs").onchange = e => setS({obs: e.target.value});
 $("sLang").onchange = e => setS({lang: e.target.value});
-document.querySelectorAll(".ov").forEach(o => o.addEventListener("click", e => { if (e.target === o) closeO(); }));
+document.querySelectorAll(".ov").forEach(o => { let downOn = null;
+  o.addEventListener("pointerdown", e => { downOn = e.target; });
+  // On ne ferme que si le geste commence ET finit sur le fond : une sélection de texte qui part
+  // de l'intérieur du modal et se relâche dehors ne ferme plus la fenêtre.
+  o.addEventListener("click", e => { if (e.target === o && downOn === o) closeO(); }); });
 addEventListener("keydown", e => { if (e.key !== "Escape") return; if (document.querySelector(".ov.on")) closeO(); else if (view === "D") history.back(); });
 let H2 = null, view = "P";
 const RES = {ok:["Réussie","b-ok"],failed:["Échouée","b-err"],cancelled:["Annulée",""]};
