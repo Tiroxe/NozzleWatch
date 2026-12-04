@@ -11,6 +11,10 @@ on:
       tag:
         description: "Ajouter les fichiers Mac à une release existante (ex. v1.0.1). Vide = compiler seulement."
         required: false
+# Version de go2rtc embarquée : figée pour ne publier que ce qui a été testé.
+# Pour la changer : tester d'abord la nouvelle version avec William, puis modifier ici.
+env:
+  GO2RTC_VERSION: v1.10.0
 permissions:
   contents: write
 jobs:
@@ -32,13 +36,13 @@ jobs:
       - name: go2rtc (caméra / camera, MIT)
         run: |
           mkdir -p dist
-          curl -fsSL -o go2rtc.zip https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_win64.zip
+          curl -fsSL -o go2rtc.zip https://github.com/AlexxIT/go2rtc/releases/download/${GO2RTC_VERSION}/go2rtc_win64.zip
           7z l go2rtc.zip
           7z e -y -r go2rtc.zip "go2rtc*.exe" -odist
           [ -f dist/go2rtc.exe ] || mv dist/go2rtc*.exe dist/go2rtc.exe
           mkdir -p camera_bin && mv dist/go2rtc.exe camera_bin/go2rtc   # embarqué dans NozzleWatch.exe
           ls -la dist camera_bin
-          curl -fsSL -o dist/go2rtc-LICENSE.txt https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
+          curl -fsSL -o dist/go2rtc-LICENSE.txt https://raw.githubusercontent.com/AlexxIT/go2rtc/${GO2RTC_VERSION}/LICENSE
       - name: Build
         run: |
           mkdir -p dist
@@ -87,8 +91,8 @@ jobs:
             case $a in arm64) n=AppleSilicon ;; amd64) n=Intel ;; esac
             rm -rf build && d="build/NozzleWatch" && mkdir -p "$d"
             GOOS=darwin GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$d/nozzlewatch" .
-            # go2rtc pour Mac : on cherche le bon fichier dans la dernière release (son nom a déjà changé)
-            url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/AlexxIT/go2rtc/releases/latest \
+            # go2rtc pour Mac : on cherche le bon fichier dans la release figée (son nom a déjà changé)
+            url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/AlexxIT/go2rtc/releases/tags/${GO2RTC_VERSION} \
               | python3 -c 'import json,sys
           a=sys.argv[1]; al={"arm64":("arm64","aarch64"),"amd64":("amd64","x86_64","x64")}[a]
           names=[(x["name"],x["browser_download_url"]) for x in json.load(sys.stdin)["assets"]]
@@ -103,7 +107,7 @@ jobs:
             f=$(find g/x -type f -name 'go2rtc*' | head -1)
             [ -n "$f" ] || { echo "::error::go2rtc not found in download"; exit 1; }
             mv "$f" "$d/go2rtc" && rm -rf g
-            curl -fsSL -o "$d/go2rtc-LICENSE.txt" https://raw.githubusercontent.com/AlexxIT/go2rtc/master/LICENSE
+            curl -fsSL -o "$d/go2rtc-LICENSE.txt" https://raw.githubusercontent.com/AlexxIT/go2rtc/${GO2RTC_VERSION}/LICENSE
             cp LICENSE "$d/LICENSE.txt" && cp NOTICE "$d/NOTICE.txt"
             cp installer/macos/README-macOS.txt "$d/"
             cp "installer/macos/Start NozzleWatch.command" "$d/"
