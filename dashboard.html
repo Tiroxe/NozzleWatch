@@ -125,6 +125,8 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
 .row{display:flex;gap:8px;align-items:center}
 .acts{display:flex;gap:8px;margin-top:18px}.acts .sp{flex:1}
 .err{color:var(--er);font-size:13px;margin-top:10px;min-height:18px}
+.bad{border-color:var(--er)!important;box-shadow:0 0 0 1px var(--er)}
+.fixc{margin-left:6px;font-size:12px;padding:3px 8px}
 .tip{background:var(--sf2);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--mu);margin-top:14px}
 .tg{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--bd)}
 .tg small{display:block;color:var(--mu);font-size:12px}
@@ -333,7 +335,7 @@ async function setRes(v){ const r = await fetch("/api/jobs/result",{method:"POST
 function closeO(){ document.querySelectorAll(".ov").forEach(o => o.classList.remove("on")); $("cF").src="about:blank"; if($("oPrev")) $("oPrev").src="about:blank"; }
 function openEdit(id){
   editing = id || null; const p = S.printers.find(x => x.id === id);
-  $("eT").textContent = p ? "Modifier l'imprimante" : "Ajouter une imprimante"; $("eDel").hidden = !p; $("eErr").textContent = "";
+  $("eT").textContent = p ? "Modifier l'imprimante" : "Ajouter une imprimante"; $("eDel").hidden = !p; $("eErr").textContent = ""; $("eCode").classList.remove("bad");
   const dn = ({fr:"Imprimante ",en:"Printer ",de:"Drucker ",es:"Impresora "}[pmLang()]||"Imprimante ")+(S.printers.length+1); $("eName").value = p?.name || dn; $("eName").placeholder = dn; $("eModel").value = p?.model || "P2S"; $("eIP").value = p?.ip || "";
   $("eSer").value = p?.serial || ""; $("eCode").value = ""; $("eCode").placeholder = p?.hasCode ? "Déjà enregistré (laisse vide)" : "8 caractères";
   $("eEn").classList.toggle("on", p ? p.enabled : true); $("eCam").classList.toggle("on", p ? !!p.camera : /^(X1|P2|H2)/i.test($("eModel").value));
@@ -360,11 +362,15 @@ function pickNet(p){
   $("eCam").classList.toggle("on", /^(X1|P2|H2)/i.test($("eModel").value));
   $("eScanR").hidden = true; $("eCode").focus();
 }
+$("eCode").addEventListener("input", () => $("eCode").classList.remove("bad"));
 $("eEn").onclick = () => $("eEn").classList.toggle("on"); $("eCam").onclick = () => $("eCam").classList.toggle("on");
 $("eModel").onchange = () => { if (!editing) $("eCam").classList.toggle("on", /^(X1|P2|H2)/i.test($("eModel").value)); };
 $("eSave").onclick = async () => {
   const b = {ID:editing||"", Name:$("eName").value, Model:$("eModel").value, IP:$("eIP").value, Serial:$("eSer").value, Code:$("eCode").value, Enabled:$("eEn").classList.contains("on"), Camera:$("eCam").classList.contains("on")};
-  const r = await fetch("/api/printer",{method:"POST",headers:H,body:JSON.stringify(b)});
+  const btn = $("eSave"), lab = btn.textContent; btn.disabled = true; $("eErr").textContent = "";
+  if (b.Code.trim()) btn.textContent = "Vérification du code…";
+  let r; try { r = await fetch("/api/printer",{method:"POST",headers:H,body:JSON.stringify(b)}); } finally { btn.disabled = false; btn.textContent = lab; }
+  if (r.status === 409) { $("eErr").textContent = await r.text(); const c = $("eCode"); c.classList.add("bad"); c.focus(); c.select(); return; }
   if (!r.ok) { $("eErr").textContent = await r.text(); return; } closeO(); load();
 };
 $("eDel").onclick = async () => { if (!confirm("Supprimer cette imprimante ?")) return;
@@ -485,7 +491,8 @@ function show(v){ view = v; $("vP").hidden = v!=="P"; $("vH").hidden = v!=="H"; 
 $("tP").onclick = () => { if (location.hash) history.replaceState(null,"",location.pathname); show("P"); }; $("tH").onclick = () => show("H");
 let D = null;
 // Message court quand l'imprimante ne répond pas : code d'accès refusé ou vraiment injoignable.
-const unreach = s => s.auth_error ? "Code d'accès refusé" : "Imprimante injoignable";
+const unreach = s => s.auth_error ? `<span>Code d'accès refusé</span> <button class="fixc" onclick="event.stopPropagation();fixCode('${s.id}')">Corriger le code</button>` : "Imprimante injoignable";
+function fixCode(id){ openEdit(id); const c = $("eCode"); c.classList.add("bad"); c.focus(); }
 // Contenu du bloc caméra de la vue détaillée. Recalculé par renderD quand l'imprimante passe
 // de hors ligne à en ligne (ou l'inverse), sinon la caméra restait bloquée sur « injoignable ».
 function dCamBody(id, s0, st){ return s0.camera?(s0.ok?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:`<div class="nocam">⚠ ${unreach(s0)}</div>`):

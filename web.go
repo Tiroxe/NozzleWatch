@@ -189,6 +189,15 @@ func serveWeb(ln net.Listener) {
 			http.Error(w, T("données invalides", "invalid data"), 400)
 			return
 		}
+		// Nouveau code saisi : on le fait vérifier par l'imprimante. Seul un refus du code bloque
+		// l'enregistrement (une imprimante éteinte doit pouvoir être ajoutée quand même).
+		if !in.Delete && strings.TrimSpace(in.Code) != "" && strings.TrimSpace(in.IP) != "" {
+			var ae authError
+			if err := checkCode(strings.TrimSpace(in.IP), strings.TrimSpace(in.Code)); errors.As(err, &ae) {
+				http.Error(w, T("Code d'accès refusé par l'imprimante. Vérifie-le sur son écran (réglages réseau / mode LAN) : il change quand le mode LAN est réactivé.", "Access code refused by the printer. Check it on its screen (network / LAN mode settings): it changes when LAN mode is re-enabled."), 409)
+				return
+			}
+		}
 		cfgMu.Lock()
 		if in.Delete {
 			out := cfg.Printers[:0]

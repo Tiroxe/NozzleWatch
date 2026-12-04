@@ -548,3 +548,38 @@ type authError struct{ rc int }
 func (e authError) Error() string {
 	return fmt.Sprintf(T("connexion refusée (code %d) : vérifie le code d'accès", "connection refused (code %d): check the access code"), e.rc)
 }
+
+// checkCode tente une connexion MQTT éphémère pour vérifier le code d'accès avant d'enregistrer.
+// Renvoie authError si l'imprimante refuse le code ; toute autre erreur (imprimante éteinte,
+// autre réseau, trop de connexions) n'empêche pas l'enregistrement. Ne touche pas à session().
+func checkCode(ip, code string) error {
+	d := net.Dialer{Timeout: 4 * time.Second}
+	raw, err := d.Dial("tcp", net.JoinHostPort(ip, "8883"))
+	if err != nil {
+		return err
+	}
+	conn := tls.Client(raw, &tls.Config{InsecureSkipVerify: true, ServerName: ip})
+	defer conn.Close()
+	conn.SetDeadline(time.Now().Add(6 * time.Second))
+	if err := conn.Handshake(); err != nil {
+		return err
+	}
+	vh := append(mstr("MQTT"), 4, 0xC2, 0, 30)
+	pl := append(append(mstr(fmt.Sprintf("pm-%d-test", os.Getpid())), mstr("bblp")...), mstr(code)...)
+	if _, err := conn.Write(packet(0x10, append(vh, pl...))); err != nil {
+		return err
+	}
+	h, body, err := readPacket(bufio.NewReader(conn))
+	if err != nil {
+		return err
+	}
+	if h>>4 != 2 || len(body) < 2 || body[1] != 0 {
+		rc := -1
+		if len(body) > 1 {
+			rc = int(body[1])
+		}
+		return authError{rc}
+	}
+	conn.Write([]byte{0xE0, 0}) // DISCONNECT propre : libère tout de suite la place côté imprimante
+	return nil
+}
