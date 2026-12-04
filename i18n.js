@@ -27,7 +27,7 @@
     // États
     "En sommeil": "Sleeping", "Hors ligne": "Offline", "Préparation": "Preparing", "Terminée": "Finished", "Échec": "Failed",
     "Au repos": "Idle", "En impression": "Printing", "Terminée ✓": "Finished ✓", "Surveillance désactivée": "Monitoring disabled",
-    "Imprimante injoignable": "Printer unreachable", "plus de nouvelles de l'imprimante": "no news from the printer",
+    "Imprimante injoignable": "Printer unreachable", "Code d'accès refusé": "Access code refused", "plus de nouvelles de l'imprimante": "no news from the printer",
     // Cartes
     "Impression": "Print", "Reste": "Left", "Fin vers": "Done at", "Couche": "Layer", "Buse · plateau": "Nozzle · bed",
     "AMS": "AMS", "Bobine externe": "External spool", "Modifier": "Edit", "Afficher dans OBS": "Show in OBS", "Caméra": "Camera",
@@ -212,6 +212,7 @@
       "Finished ✓": "Fertig ✓",
       "Monitoring disabled": "Überwachung deaktiviert",
       "Printer unreachable": "Drucker nicht erreichbar",
+      "Access code refused": "Zugangscode abgelehnt",
       "no news from the printer": "keine Antwort vom Drucker",
       "Print": "Druck",
       "Left": "Verbleibend",
@@ -579,6 +580,7 @@
       "Finished ✓": "Terminada ✓",
       "Monitoring disabled": "Supervisión desactivada",
       "Printer unreachable": "Impresora inaccesible",
+      "Access code refused": "Código de acceso rechazado",
       "no news from the printer": "sin noticias de la impresora",
       "Print": "Impresión",
       "Left": "Restante",

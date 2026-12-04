@@ -248,7 +248,7 @@ function card(s){
   const [k,lab,cls] = kind(s), act = k==="run"||k==="pause", obs = S.settings.obs === s.id || (!S.settings.obs && S.live[0]?.id === s.id);
   const pct = s.state==="FINISH" ? 100 : (s.percent||0);
   let body;
-  if (k==="err" && !s.state) body = `<div class="idle"${s.error?` title="${esc(s.error)}"`:""}>⚠ Imprimante injoignable</div>`;
+  if (k==="err" && !s.state) body = `<div class="idle"${s.error?` title="${esc(s.error)}"`:""}>⚠ ${unreach(s)}</div>`;
   else if (k==="sleep") body = `<div class="idle">Surveillance désactivée</div>`;
   else if (act || s.state==="FINISH" || s.state==="FAILED") {
     const end = s.remaining_sec ? new Date(Date.now()+s.remaining_sec*1000).toTimeString().slice(0,5) : "—";
@@ -484,11 +484,13 @@ function show(v){ view = v; $("vP").hidden = v!=="P"; $("vH").hidden = v!=="H"; 
   $("tP").classList.toggle("on", v==="P"||v==="D"); $("tH").classList.toggle("on", v==="H"); if (v==="H") loadH(); }
 $("tP").onclick = () => { if (location.hash) history.replaceState(null,"",location.pathname); show("P"); }; $("tH").onclick = () => show("H");
 let D = null;
+// Message court quand l'imprimante ne répond pas : code d'accès refusé ou vraiment injoignable.
+const unreach = s => s.auth_error ? "Code d'accès refusé" : "Imprimante injoignable";
 // Contenu du bloc caméra de la vue détaillée. Recalculé par renderD quand l'imprimante passe
 // de hors ligne à en ligne (ou l'inverse), sinon la caméra restait bloquée sur « injoignable ».
-function dCamBody(id, s0, st){ return s0.camera?(s0.ok?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:`<div class="nocam">⚠ Imprimante injoignable</div>`):
+function dCamBody(id, s0, st){ return s0.camera?(s0.ok?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:`<div class="nocam">⚠ ${unreach(s0)}</div>`):
       `<div class="nocam">${s0.demo?"Pas de caméra en mode démo.":st.cam?"Caméra désactivée pour cette imprimante (Modifier → Caméra).<br>Disponible sur X1, P2S et H2.":"Relais caméra absent : go2rtc.exe doit être à côté de l'appli."}</div>`; }
-function dCamSync(s){ const ok = !!(s.camera && s.ok); if (D.camOk === ok) return; D.camOk = ok;
+function dCamSync(s){ const ok = !!(s.camera && s.ok) || (s.auth_error ? "auth" : ""); if (D.camOk === ok) return; D.camOk = ok;
   const c = $("dCam"); if (!c) return; c.innerHTML = "<h4>Caméra</h4>" + dCamBody(D.id, s, S.settings);
   c.querySelectorAll(".camw").forEach(camZoom); c.querySelectorAll(".camw iframe").forEach(camLive); }
 async function openDetail(id){
@@ -501,7 +503,7 @@ async function openDetail(id){
     <div class="dg"><div class="pn c7" id="dCam"><h4>Caméra</h4>${dCamBody(id, s0, st)}</div>
     <div class="c5 dcol"><div class="pn" id="dJob"></div><div class="pn" id="dX"></div></div><div class="pn c7" id="dT"></div><div class="pn c5" id="dF"></div>
     <div class="pn c12" id="dA"></div><div class="pn c12" id="dH"></div></div>`;
-  D.camOk = !!(s0.camera && s0.ok);
+  D.camOk = !!(s0.camera && s0.ok) || (s0.auth_error ? "auth" : "");
   document.querySelectorAll("#vD .camw").forEach(camZoom); document.querySelectorAll("#vD .camw iframe").forEach(camLive);
   loadD();
 }
@@ -579,7 +581,7 @@ function renderD(){
   $("dObs").onclick = () => setS({obs: S.settings.obs === s.id ? "" : s.id});
   const lightOn = lightOf(s) === "on"; if ($("dLight")) { $("dLight").className = lightOn ? "pri" : ""; $("dLight").disabled = !s.ok || s.demo; $("dLight").onclick = () => light(s.id, !lightOn); }
   const start = s.job_start || s.start_ts, now = Date.now()/1000, rem = act ? s.remaining_sec : null;
-  $("dJob").innerHTML = `<h4>Impression</h4>${!s.ok?`<div class="idle"${s.error?` title="${esc(s.error)}"`:""}>⚠ Imprimante injoignable</div>`:`
+  $("dJob").innerHTML = `<h4>Impression</h4>${!s.ok?`<div class="idle"${s.error?` title="${esc(s.error)}"`:""}>⚠ ${unreach(s)}</div>`:`
     <div class="file" style="font-size:17px;font-weight:600">${esc(clean(s.name)|| (act?"Impression":"Aucune impression en cours"))}</div>
     <div class="m" style="color:var(--mu);font-size:12px;margin-top:2px">${esc(act&&s.stage!=="Impression"?s.stage||"":"")}</div>
     <div style="display:flex;align-items:flex-end;gap:12px;margin-top:14px"><div class="big">${Math.floor(pct)}<span style="font-size:26px"> %</span></div></div>

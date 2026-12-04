@@ -38,6 +38,7 @@ type Printer struct {
 	connected bool
 	lastMsg   time.Time
 	lastErr   string
+	authErr   bool // dernière erreur = code d'accès refusé par l'imprimante
 	remVal    float64
 	remAt     time.Time
 	lastState string
@@ -144,7 +145,7 @@ func (p *Printer) Summary() map[string]any {
 	s := p.state
 	out := map[string]any{
 		"id": p.Cfg.ID, "printer": p.Cfg.Name, "model": p.Cfg.Model, "enabled": p.Cfg.Enabled,
-		"ok": p.connected && time.Since(p.lastMsg) < 30*time.Second, "error": p.lastErr,
+		"ok": p.connected && time.Since(p.lastMsg) < 30*time.Second, "error": p.lastErr, "auth_error": p.authErr,
 		"state": s["gcode_state"], "percent": s["mc_percent"], "remaining_min": s["mc_remaining_time"],
 		"layer": s["layer_num"], "layers": s["total_layer_num"],
 		"nozzle": s["nozzle_temper"], "nozzle_target": s["nozzle_target_temper"],
@@ -193,7 +194,7 @@ func (p *Printer) Summary() map[string]any {
 func (p *Printer) Start(onChange func(*Printer)) {
 	p.Stop()
 	p.mu.Lock()
-	p.state, p.connected, p.lastErr, p.remVal = map[string]any{}, false, "", -1
+	p.state, p.connected, p.lastErr, p.authErr, p.remVal = map[string]any{}, false, "", false, -1
 	p.mu.Unlock()
 	if !p.Cfg.Enabled || p.demo != nil || p.Cfg.IP == "" || p.Cfg.Serial == "" || p.Cfg.Code == "" {
 		return
@@ -207,7 +208,8 @@ func (p *Printer) Start(onChange func(*Printer)) {
 			p.mu.Lock()
 			p.connected = false
 			if err != nil && ctx.Err() == nil {
-				p.lastErr = err.Error()
+				var ae authError
+				p.lastErr, p.authErr = err.Error(), errors.As(err, &ae)
 			}
 			p.mu.Unlock()
 			onChange(p)
@@ -318,7 +320,7 @@ func (p *Printer) session(ctx context.Context, onChange func(*Printer)) error {
 		if len(body) > 1 {
 			rc = int(body[1])
 		}
-		return fmt.Errorf(T("connexion refusée (code %d) : vérifie le code d'accès", "connection refused (code %d): check the access code"), rc)
+		return authError{rc}
 	}
 	conn.SetDeadline(time.Time{}) // fin de la connexion : on lève le délai global (sinon les pings ne partent plus après 15 s)
 	conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
@@ -326,7 +328,7 @@ func (p *Printer) session(ctx context.Context, onChange func(*Printer)) error {
 	req, _ := json.Marshal(map[string]any{"pushing": map[string]string{"sequence_id": "1", "command": "pushall"}})
 	conn.Write(packet(0x30, append(mstr("device/"+c.Serial+"/request"), req...)))
 	p.mu.Lock()
-	p.connected, p.lastErr, p.out = true, "", conn
+	p.connected, p.lastErr, p.authErr, p.out = true, "", false, conn
 	p.mu.Unlock()
 	defer func() { p.mu.Lock(); p.out = nil; p.mu.Unlock() }()
 	logf(T("[%s] connectée (%s)", "[%s] connected (%s)"), c.Name, c.IP)
@@ -537,4 +539,12 @@ func (p *Printer) Temps() [][4]float64 {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return append([][4]float64(nil), p.samples...)
+}
+
+// authError : l'imprimante a refusé la connexion MQTT (code d'accès faux ou changé).
+// Distinguée des erreurs réseau pour afficher « Code d'accès refusé » au lieu de « injoignable ».
+type authError struct{ rc int }
+
+func (e authError) Error() string {
+	return fmt.Sprintf(T("connexion refusée (code %d) : vérifie le code d'accès", "connection refused (code %d): check the access code"), e.rc)
 }
