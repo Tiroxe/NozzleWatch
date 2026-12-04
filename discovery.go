@@ -29,15 +29,17 @@ var (
 // Code inconnu => chaîne vide : on laissera le modèle par défaut du formulaire.
 func modelFromDev(code string) string {
 	switch strings.ToUpper(strings.TrimSpace(code)) {
-	case "BL-P001", "BL-P002", "3DPRINTER-X1-CARBON":
+	// Codes repris des fiches imprimantes de Bambu Studio (model_id). Le X1 simple
+	// n'existe pas dans le formulaire : on prend X1 Carbon (même caméra).
+	case "BL-P001", "BL-P002", "3DPRINTER-X1-CARBON", "3DPRINTER-X1":
 		return "X1 Carbon"
-	case "3DPRINTER-X1", "BL-P003":
+	case "C13":
 		return "X1E"
 	case "C11":
 		return "P1P"
 	case "C12":
 		return "P1S"
-	case "C13", "C14":
+	case "N7":
 		return "P2S"
 	case "N1":
 		return "A1 mini"

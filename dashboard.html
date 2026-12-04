@@ -484,6 +484,13 @@ function show(v){ view = v; $("vP").hidden = v!=="P"; $("vH").hidden = v!=="H"; 
   $("tP").classList.toggle("on", v==="P"||v==="D"); $("tH").classList.toggle("on", v==="H"); if (v==="H") loadH(); }
 $("tP").onclick = () => { if (location.hash) history.replaceState(null,"",location.pathname); show("P"); }; $("tH").onclick = () => show("H");
 let D = null;
+// Contenu du bloc caméra de la vue détaillée. Recalculé par renderD quand l'imprimante passe
+// de hors ligne à en ligne (ou l'inverse), sinon la caméra restait bloquée sur « injoignable ».
+function dCamBody(id, s0, st){ return s0.camera?(s0.ok?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:`<div class="nocam">⚠ Imprimante injoignable</div>`):
+      `<div class="nocam">${s0.demo?"Pas de caméra en mode démo.":st.cam?"Caméra désactivée pour cette imprimante (Modifier → Caméra).<br>Disponible sur X1, P2S et H2.":"Relais caméra absent : go2rtc.exe doit être à côté de l'appli."}</div>`; }
+function dCamSync(s){ const ok = !!(s.camera && s.ok); if (D.camOk === ok) return; D.camOk = ok;
+  const c = $("dCam"); if (!c) return; c.innerHTML = "<h4>Caméra</h4>" + dCamBody(D.id, s, S.settings);
+  c.querySelectorAll(".camw").forEach(camZoom); c.querySelectorAll(".camw iframe").forEach(camLive); }
 async function openDetail(id){
   if (!S) await load(); if (!S) return;
   show("D"); D = {id}; scrollTo(0,0);
@@ -491,10 +498,10 @@ async function openDetail(id){
   const st = S.settings, s0 = S.live.find(x=>x.id===id) || {};
   $("vD").innerHTML = `<div class="dh"><button onclick="history.back()">← Retour</button><div><h2 id="dN"></h2><div class="m" id="dM"></div></div><span class="badge" id="dB"></span><div class="sp"></div>
     <button id="dLight" title="Lumière de l'imprimante">💡</button><button id="dObs" class="rec" title="Afficher cette imprimante dans l'overlay OBS. Clignote quand l'impression est en direct.">REC</button><button id="dObsCfg" title="Configurer l'overlay OBS (lien, thème, caméra…)" onclick="openObs()">Overlay OBS</button>${s0.demo?"":`<button onclick="openEdit('${id}')">Modifier</button>`}</div>
-    <div class="dg"><div class="pn c7" id="dCam"><h4>Caméra</h4>${s0.camera?(s0.ok?`<div class="camw"><iframe src="/cam/stream.html?src=pm_${id}&mode=mse" allow="autoplay"></iframe></div>`:`<div class="nocam">⚠ Imprimante injoignable</div>`):
-      `<div class="nocam">${s0.demo?"Pas de caméra en mode démo.":st.cam?"Caméra désactivée pour cette imprimante (Modifier → Caméra).<br>Disponible sur X1, P2S et H2.":"Relais caméra absent : go2rtc.exe doit être à côté de l'appli."}</div>`}</div>
+    <div class="dg"><div class="pn c7" id="dCam"><h4>Caméra</h4>${dCamBody(id, s0, st)}</div>
     <div class="c5 dcol"><div class="pn" id="dJob"></div><div class="pn" id="dX"></div></div><div class="pn c7" id="dT"></div><div class="pn c5" id="dF"></div>
     <div class="pn c12" id="dA"></div><div class="pn c12" id="dH"></div></div>`;
+  D.camOk = !!(s0.camera && s0.ok);
   document.querySelectorAll("#vD .camw").forEach(camZoom); document.querySelectorAll("#vD .camw iframe").forEach(camLive);
   loadD();
 }
@@ -564,6 +571,7 @@ function camZoom(w){ if (!w || w._zr) return; const f = w.querySelector("iframe"
 }
 function renderD(){
   const {live:s, temps, stats} = D.d, jobs = D.d.jobs || [], [k,lab,cls] = kind(s), act = k==="run"||k==="pause", pct = s.state==="FINISH"?100:(s.percent||0);
+  dCamSync(s);
   $("dN").textContent = s.printer; $("dM").textContent = [s.model, s.ip, s.serial].filter(Boolean).join(" · "); $("dB").className = "badge "+cls; $("dB").textContent = lab;
   const obs = S.settings.obs === s.id || (!S.settings.obs && S.live[0]?.id === s.id);
   const live = obs && ["RUNNING","PAUSE","PREPARE","FINISH"].includes(s.state);
