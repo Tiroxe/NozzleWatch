@@ -194,7 +194,7 @@ func serveWeb(ln net.Listener) {
 		if !in.Delete && strings.TrimSpace(in.Code) != "" && strings.TrimSpace(in.IP) != "" {
 			var ae authError
 			if err := checkCode(strings.TrimSpace(in.IP), strings.TrimSpace(in.Code)); errors.As(err, &ae) {
-				http.Error(w, T("Code d'accès refusé par l'imprimante. Vérifie-le sur son écran (réglages réseau / mode LAN) : il change quand le mode LAN est réactivé.", "Access code refused by the printer. Check it on its screen (network / LAN mode settings): it changes when LAN mode is re-enabled."), 409)
+				http.Error(w, T("Code d'accès refusé par l'imprimante. Vérifie-le sur son écran : Paramètres → LAN uniquement → Code d'accès. Il change quand le mode LAN est réactivé.", "Access code refused by the printer. Check it on its screen: Settings → LAN only → Access code. It changes when LAN mode is re-enabled."), 409)
 				return
 			}
 		}

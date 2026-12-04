@@ -92,8 +92,8 @@
     "X1, P2S, H2 : active « Vue en direct LAN » (LAN Only Liveview) sur l'imprimante.": "X1, P2S, H2: turn on \"LAN Only Liveview\" on the printer.",
     "Surveillance active": "Monitoring on", "Décoche pour mettre une imprimante en sommeil sans la supprimer.": "Turn off to put a printer to sleep without deleting it.",
     "Où trouver ces infos :": "Where to find this:",
-    "l'IP et le code d'accès sont dans les réglages réseau / Mode LAN de l'imprimante (il suffit d'ouvrir l'écran), le numéro de série dans Réglages → Appareil. Sur les firmwares récents, il peut falloir activer le mode développeur.":
-      "the IP and access code are in the printer's network / LAN mode settings (just open the screen), the serial number in Settings → Device. Recent firmware may require developer mode.",
+    "l'IP et le code d'accès sont dans Paramètres → LAN uniquement → Code d'accès sur l'écran de l'imprimante (chemin de la P2S, il peut varier selon le modèle), le numéro de série dans Réglages → Appareil. Sur les firmwares récents, il peut falloir activer le mode développeur.":
+      "the IP and access code are in Settings → LAN only → Access code on the printer's screen (P2S path, may vary by model), the serial number in Settings → Device. Recent firmware may require developer mode.",
     "Supprimer": "Delete", "Annuler": "Cancel", "Enregistrer": "Save", "Fermer": "Close", "Supprimer cette imprimante ?": "Delete this printer?",
     "Nom, IP et numéro de série sont obligatoires.": "Name, IP and serial number are required.",
     "Le code d'accès est obligatoire pour une nouvelle imprimante.": "The access code is required for a new printer.",
@@ -344,7 +344,7 @@
       "Monitoring on": "Überwachung aktiv",
       "Turn off to put a printer to sleep without deleting it.": "Ausschalten, um einen Drucker ruhen zu lassen, ohne ihn zu löschen.",
       "Where to find this:": "Wo du das findest:",
-      "the IP and access code are in the printer's network / LAN mode settings (just open the screen), the serial number in Settings → Device. Recent firmware may require developer mode.": "IP und Zugangscode stehen in den Netzwerk- / LAN-Modus-Einstellungen des Druckers (einfach das Display öffnen), die Seriennummer unter Einstellungen → Gerät. Neuere Firmware kann den Entwicklermodus erfordern.",
+      "the IP and access code are in Settings → LAN only → Access code on the printer's screen (P2S path, may vary by model), the serial number in Settings → Device. Recent firmware may require developer mode.": "IP und Zugangscode findest du unter Einstellungen → Nur LAN → Zugangscode auf dem Druckerdisplay (Pfad der P2S, kann je nach Modell abweichen), die Seriennummer unter Einstellungen → Gerät. Bei neueren Firmwares muss eventuell der Entwicklermodus aktiviert werden.",
       "Delete": "Löschen",
       "Cancel": "Abbrechen",
       "Save": "Speichern",
@@ -714,7 +714,7 @@
       "Monitoring on": "Supervisión activa",
       "Turn off to put a printer to sleep without deleting it.": "Desactívalo para poner una impresora en reposo sin borrarla.",
       "Where to find this:": "Dónde encontrarlo:",
-      "the IP and access code are in the printer's network / LAN mode settings (just open the screen), the serial number in Settings → Device. Recent firmware may require developer mode.": "la IP y el código de acceso están en los ajustes de red / modo LAN de la impresora (basta con abrir la pantalla), el número de serie en Ajustes → Dispositivo. Los firmwares recientes pueden requerir el modo desarrollador.",
+      "the IP and access code are in Settings → LAN only → Access code on the printer's screen (P2S path, may vary by model), the serial number in Settings → Device. Recent firmware may require developer mode.": "la IP y el código de acceso están en Ajustes → Solo LAN → Código de acceso en la pantalla de la impresora (ruta de la P2S, puede variar según el modelo), el número de serie en Ajustes → Dispositivo. En firmwares recientes puede ser necesario activar el modo desarrollador.",
       "Delete": "Eliminar",
       "Cancel": "Cancelar",
       "Save": "Guardar",
