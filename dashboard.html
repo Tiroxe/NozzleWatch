@@ -356,7 +356,7 @@ function pickNet(p){
   if (p.ip) $("eIP").value = p.ip;
   if (p.serial) $("eSer").value = p.serial;
   if (p.model){ const o=[...$("eModel").options].find(x=>x.value===p.model||x.text===p.model); if(o) $("eModel").value=o.value; }
-  if (p.name && !$("eName").value.trim()) $("eName").value = p.name;
+  const nm = $("eName").value.trim(); if (p.name && (!nm || nm === $("eName").placeholder)) $("eName").value = p.name; // nom par défaut non modifié : on prend celui de l'imprimante
   $("eCam").classList.toggle("on", /^(X1|P2|H2)/i.test($("eModel").value));
   $("eScanR").hidden = true; $("eCode").focus();
 }
