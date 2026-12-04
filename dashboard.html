@@ -121,6 +121,8 @@ main{padding:20px 24px 40px}
 label{display:block;font-size:12px;font-weight:600;color:var(--mu);margin:12px 0 5px}
 input,select{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx);font:14px "Segoe UI",system-ui}
 input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
+input[type=checkbox]{width:auto;padding:0;margin:0;accent-color:var(--ac)} /* sinon la règle input{width:100%} étire les cases */
+.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:400;color:var(--tx);margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row{display:flex;gap:8px;align-items:center}
 .acts{display:flex;gap:8px;margin-top:18px}.acts .sp{flex:1}
@@ -202,9 +204,9 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
   </div>
   <label>Options d'affichage</label>
   <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px">
-    <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="oCam" onchange="obsUpd()"> Caméra (flux vidéo)</label>
-    <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="oTemps" checked onchange="obsUpd()"> Températures</label>
-    <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="oMeta" checked onchange="obsUpd()"> Couche &amp; temps restant</label>
+    <label class="ck"><input type="checkbox" id="oCam" onchange="obsUpd()"> Caméra (flux vidéo)</label>
+    <label class="ck"><input type="checkbox" id="oTemps" checked onchange="obsUpd()"> Températures</label>
+    <label class="ck"><input type="checkbox" id="oMeta" checked onchange="obsUpd()"> Couche &amp; temps restant</label>
   </div>
   <label>Aperçu en direct <span class="h" style="font-weight:400">(vide si aucune impression en cours — normal)</span></label>
   <div style="background:#0a0d12;border:1px solid var(--bd);border-radius:10px;overflow:hidden;height:210px;position:relative"><iframe id="oPrev" style="position:absolute;top:0;left:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;border:0"></iframe></div>
@@ -301,7 +303,8 @@ function render(){
   document.documentElement.dataset.theme = S.settings.theme || "dark";
   if (window.applyPalette) applyPalette(S.settings.palette, S.settings.theme, "dashboard");
   if (S.settings.server && !S.settings.hasPin && !window.__pinWarn) { window.__pinWarn = 1; setTimeout(() => alert("Sécurité : choisis un code PIN dans ⚙ Réglages. Tant qu'il n'y en a pas, tout appareil de ton réseau peut ouvrir l'appli."), 300); }
-  if (S.settings.langEff && S.settings.langEff !== pmLang()) setPmLang(S.settings.langEff);
+  // ?lang= dans l'adresse a priorité sur le réglage (sinon rechargement en boucle quand ils diffèrent)
+  if (S.settings.langEff && S.settings.langEff !== pmLang() && !new URLSearchParams(location.search).has("lang")) setPmLang(S.settings.langEff);
   $("app").textContent = S.settings.app;
   document.title = S.settings.app;
 }
